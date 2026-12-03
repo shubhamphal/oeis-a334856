@@ -1,0 +1,264 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Two-Adic Valuations, Central-Factorial Pisano Cycles, Riccati Logarithmic Derivatives, and Wieferich Supercongruences for OEIS A334856"
+  description: >-
+    Complete, self-contained Lean 4 / Mathlib formalization unconditionally
+    resolving all three parts of Peter Bala's September 6, 2026 2-adic valuation
+    conjecture for sequence A334856 (authored by Ilya Gutkovskiy on May 13, 2020),
+    defined by the exponential generating function A(x) = sum_{n >= 1} a(n) x^n / n!
+    satisfying A(x) = sin(x exp(A(x))), together with the companion 24-page AMS
+    LaTeX paper in paper/oeis_a334856.tex. Placing a(n) = a_1(n) into the
+    one-parameter family A_c(x) = sin(x exp(c A_c(x))) and exponential-sine
+    polynomials P_n(z) = n! [x^n] exp(z sin x) with P_n(c n) = c n a_c(n), we
+    expand P_{2m}(2w) and a_c(2m) in the even central factorial numbers T(2m, 2k),
+    prove the Pisano congruence sigma(m) = F_m - F_{m-1} (mod 4) and exact period-6
+    modulo-8 cycle (1, 0, 5, 1, 2, 7) for sigma(m) = sum_{k=1}^m (-1)^{k-1} T(2m, 2k),
+    and determine v_2(a_c(2m)) for all nonzero c and m >= 1 (yielding in particular
+    v_2(a(8n + 4)) = 8n + 4, v_2(a(8n + 2)) = 8n + p(n), v_2(a(8n + 6)) = 8n + q(n),
+    v_2(a(8n)) = 8n + 1 + v_2(n), and modulo-4/8/16n^2 odd-part congruences). Via
+    the 2-integral Riccati logarithmic derivative u_z = (log(cos x cosh(z sin x)))'
+    and dominant x^4/4 + x^6/6 modes, we prove for every odd z and odd n >= 1 that
+    2^{e(n)} | P_n(z) with e(n) = v_2((n - 1)!) - v_2(floor((n - 1)/3)!), with exact
+    equality v_2(P_n(z)) = e(n) iff n mod 24 in {1, 5, 7, 9, 11, 13, 19, 21}
+    (specializing to odd-index A334856 and A002017 and giving the slope 1 vs. 2/3
+    parity dichotomy). Finally, we establish the composite modulo-(2m + 1)^4
+    congruence for a(2m + 1), sharpen Bala's odd-prime-power supercongruences to
+    modulo p^{4r+1} (p = 3 and primes p >= 7) and modulo 5^{4r} (p = 5) with base-3
+    Wieferich characterization (including p = 11), and prove 2m | a(2m) and the
+    a(p + 1) mod p formula for all odd primes p >= 3.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B65", "11A07", "05A15", "11B39", "11B83"]
+
+sources:
+  - title: "Two-Adic Valuations, Central-Factorial Pisano Cycles, Riccati Logarithmic Derivatives, and Wieferich Supercongruences for Sequence A334856"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a334856.tex"
+    relationship: "other"
+    note: "Complete elementary resolution of Peter Bala's three-part 2-adic valuation conjecture for OEIS A334856, full two-parameter even-index and modulo-24 odd-index 2-adic valuation theory for A334856 and A002017, and composite modulo-n^4 plus base-3 Wieferich prime-power supercongruences, formalized in OeisA334856.lean with AMS paper paper/oeis_a334856.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Sequence A334856 in The On-Line Encyclopedia of Integer Sequences"
+    authors:
+      - "Ilya Gutkovskiy"
+      - "Peter Bala"
+    type: "website"
+    location: "https://oeis.org/A334856"
+    relationship: "background"
+    note: "Source OEIS entry A334856 (introduced by Ilya Gutkovskiy on May 13, 2020: E.g.f. A(x) satisfies A(x) = sin(x * exp(A(x)))), containing Peter Bala's September 6, 2026 formula block and three-part 2-adic valuation conjecture for v_2(a(8n + 4)), v_2(a(8n + 2)), and v_2(a(8n + 6)), together with stated divisibility and supercongruence formulas."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Notes on A334856"
+    authors:
+      - "Peter Bala"
+    type: "other"
+    location: "https://oeis.org/A334856/a334856.pdf"
+    relationship: "background"
+    note: "Three-page note linked from OEIS A334856 (September 6, 2026), proving Proposition 1 (a(n) = (n - 1)! [x^n] exp(n sin x)) and Proposition 2 (a(p^r) = (-1)^{(p^r - 1)/2} mod p^{2r+1} for primes p >= 5), both formally reproved and sharpened here."
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof over Mathlib of all thirty-six exported
+    theorems in namespace OeisA334856 (using only three public and four private
+    Mathlib imports): parametric formal Lagrange inversion and uniqueness of
+    A_c(x) = sin(x exp(c A_c(x))), even central-factorial expansions and the
+    modulo-4/modulo-8 Pisano cycles of sigma(m), exact 2-adic valuations and
+    odd-part congruences for all even indices (including all three of Bala's
+    conjectured branches 8n + 4, 8n + 2, 8n + 6 and the 8n branch), the 2-adic
+    Riccati differential equation and integrality of u_z, the uniform odd-z
+    modulo-24 2-adic valuation law for P_n(z), a(n), and A002017(n) with parity
+    slope dichotomy, the unrestricted composite modulo-(2m + 1)^4 congruence,
+    the sharpened odd-prime-power modulo-p^{4r+1} (p = 3 and p >= 7) and
+    modulo-5^{4r} supercongruences with base-3 Wieferich characterization
+    (including p = 11), and the divisibility 2m | a(2m) and a(p + 1) mod p
+    congruences.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 90 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from Peter Bala's September 6, 2026 conjecture on OEIS A334856 (Ilya Gutkovskiy, May 13, 2020); formalized directly over Mathlib without sorry, decide, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the central-factorial modulo-8 Pisano cycle, the 2-integral Riccati logarithmic derivative and modulo-24 odd-index law, and the composite modulo-n^4 and base-3 Wieferich prime-power supercongruences, wrote OeisA334856.lean, and prepared paper/oeis_a334856.tex."
+
+fidelity:
+  divergences: "None. The formal power series egf = sum_{n >= 1} a(n) x^n / n! over Q[[x]] is proved to be the unique solution to A(x) = sin(x exp(A(x))) under formal power-series composition (egf_functional_eq), with a(1), ..., a(10) matching OEIS A334856; every exact p-adic valuation theorem establishes explicit nonvanishing of its argument alongside padicValInt, so the convention padicValInt p 0 = 0 is never invoked on zero; and pSeq(n) and qSeq(n) match Bala's periodic sequences [2, 1, 1, ...] and [5, 6, 5, ...] for all n >= 1 and extend consistently to n = 0."
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all thirty-six exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity check against OEIS A334856 (Ilya Gutkovskiy, 2020; Peter Bala, 2026) and Bala's Notes on A334856, independent exact-arithmetic verification of all thirty-six theorems and all four numerical tables, and programmatic alignment audit against paper/oeis_a334856.tex."
+
+alignment:
+  statements:
+    - source: "Theorem 1.1(1) (paper/oeis_a334856.tex); coefficient identity [x^n] exp(z sin x) = P_n(z) / n!"
+      lean_declaration: "OeisA334856.coeff_exp_mul_sin"
+      relationship: "exact"
+      notes: "Exact formalization via compSeries, expSeries, sinSeries, and expSinPoly."
+    - source: "Theorem 1.1(1) (paper/oeis_a334856.tex); derivative identity [x^m](cos x exp(z sin x)) = P_{m+1}(z) / (z m!)"
+      lean_declaration: "OeisA334856.coeff_cos_mul_exp_sin"
+      relationship: "exact"
+      notes: "Exact formalization for nonzero integer z."
+    - source: "Theorem 1.1(2) (paper/oeis_a334856.tex); parametric identity P_n(c n) = c n a_c(n)"
+      lean_declaration: "OeisA334856.expSinPoly_eq_mul_aParam"
+      relationship: "exact"
+      notes: "Exact formalization for all c in Z and n >= 1."
+    - source: "Theorem 1.1(2) (paper/oeis_a334856.tex); identity A293021(n) = n a(n) for n >= 1"
+      lean_declaration: "OeisA334856.a293021_eq_mul_a"
+      relationship: "exact"
+      notes: "Exact formalization linking OEIS A293021 and OEIS A334856."
+    - source: "Theorem 1.1(2) (paper/oeis_a334856.tex); Lagrange-inversion formula a(n) = (n - 1)! [x^n] exp(n sin x) (cf. Bala, Notes on A334856, Proposition 1)"
+      lean_declaration: "OeisA334856.a_eq_factorial_mul_coeff_exp_sin"
+      relationship: "exact"
+      notes: "Exact formalization over formal power series in Q[[x]]."
+    - source: "Theorem 1.1(2) (paper/oeis_a334856.tex); sine-Bell sum a(n) = sum_{k=1}^n S(k, n) n^{k-1}"
+      lean_declaration: "OeisA334856.a_eq_sum_sinBell"
+      relationship: "exact"
+      notes: "Exact formalization via sinBell for all n >= 1."
+    - source: "Theorem 1.1(3) (paper/oeis_a334856.tex); one-parameter functional equation A_c(x) = sin(x exp(c A_c(x))), uniqueness, and left-inverse law"
+      lean_declaration: "OeisA334856.egfParam_functional_eq"
+      relationship: "exact"
+      notes: "Exact formalization for every integer parameter c."
+    - source: "Theorem 1.1(3) (paper/oeis_a334856.tex); defining functional equation A(x) = sin(x exp(A(x))), uniqueness, and arcsin(A(x)) exp(-A(x)) = x for OEIS A334856"
+      lean_declaration: "OeisA334856.egf_functional_eq"
+      relationship: "exact"
+      notes: "Exact formalization of Gutkovskiy's defining EGF equation and formal reversion."
+    - source: "Section 1.1 and Table 1 (paper/oeis_a334856.tex); initial values a(1) through a(10)"
+      lean_declaration: "OeisA334856.a_initial_values"
+      relationship: "exact"
+      notes: "Exact evaluation matching the first ten terms of OEIS A334856."
+    - source: "Theorem 1.2(1) (paper/oeis_a334856.tex); even central-factorial expansion of P_{2m}(2w)"
+      lean_declaration: "OeisA334856.expSinPoly_two_mul"
+      relationship: "exact"
+      notes: "Exact formalization via centralFact T(2m, 2k) for all m >= 1 and w in Z."
+    - source: "Theorem 1.2(2) (paper/oeis_a334856.tex); even central-factorial expansion of a_c(2m)"
+      lean_declaration: "OeisA334856.aParam_two_mul"
+      relationship: "exact"
+      notes: "Exact formalization for all nonzero c in Z and m >= 1."
+    - source: "Theorem 1.2(2) (paper/oeis_a334856.tex); even central-factorial expansion of a(2m)"
+      lean_declaration: "OeisA334856.a_two_mul"
+      relationship: "exact"
+      notes: "Exact specialization at c = 1 for all m >= 1."
+    - source: "Theorem 1.2(3) (paper/oeis_a334856.tex); Pisano congruence sigma(m) = F_m - F_{m-1} (mod 4)"
+      lean_declaration: "OeisA334856.altCentralSum_mod_four_fib"
+      relationship: "exact"
+      notes: "Exact formalization via altCentralSum and Nat.fib for all m >= 1."
+    - source: "Theorem 1.2(3) (paper/oeis_a334856.tex); exact period-6 cycle (1, 0, 5, 1, 2, 7) of sigma(m) modulo 8"
+      lean_declaration: "OeisA334856.altCentralSum_mod_eight"
+      relationship: "exact"
+      notes: "Exact formalization for all m >= 1 across m mod 6."
+    - source: "Theorem 1.3(1) (paper/oeis_a334856.tex); complete two-parameter 2-adic valuation of a_c(2m)"
+      lean_declaration: "OeisA334856.padicValInt_two_aParam_even"
+      relationship: "exact"
+      notes: "Exact formalization with explicit nonvanishing for all c != 0 and m >= 1."
+    - source: "Theorem 1.3(2) (paper/oeis_a334856.tex); first part of Bala's conjecture v_2(a(8n + 4)) = 8n + 4"
+      lean_declaration: "OeisA334856.padicValInt_two_a_eight_mul_add_four"
+      relationship: "exact"
+      notes: "Exact formalization with nonvanishing a(8n + 4) != 0 for all n >= 0."
+    - source: "Theorem 1.3(2) (paper/oeis_a334856.tex); second part of Bala's conjecture v_2(a(8n + 2)) = 8n + p(n)"
+      lean_declaration: "OeisA334856.padicValInt_two_a_eight_mul_add_two"
+      relationship: "exact"
+      notes: "Exact formalization with nonvanishing a(8n + 2) != 0 for all n >= 0."
+    - source: "Theorem 1.3(2) (paper/oeis_a334856.tex); third part of Bala's conjecture v_2(a(8n + 6)) = 8n + q(n)"
+      lean_declaration: "OeisA334856.padicValInt_two_a_eight_mul_add_six"
+      relationship: "exact"
+      notes: "Exact formalization with nonvanishing a(8n + 6) != 0 for all n >= 0."
+    - source: "Theorem 1.3(2) (paper/oeis_a334856.tex); complementary multiple-of-8 formula v_2(a(8n)) = 8n + 1 + v_2(n)"
+      lean_declaration: "OeisA334856.padicValInt_two_a_eight_mul"
+      relationship: "exact"
+      notes: "Exact formalization with nonvanishing a(8n) != 0 for all n >= 1."
+    - source: "Theorem 1.3(2) (paper/oeis_a334856.tex); unified even-index 2-adic valuation of a(M)"
+      lean_declaration: "OeisA334856.padicValInt_two_a_even"
+      relationship: "exact"
+      notes: "Exact formalization for every even M >= 2."
+    - source: "Theorem 1.3(3) (paper/oeis_a334856.tex); modulo-4, modulo-8, and modulo-16n^2 odd-part congruences at even indices"
+      lean_declaration: "OeisA334856.a_even_odd_part_congruences"
+      relationship: "exact"
+      notes: "Exact formalization of all five odd-part congruences."
+    - source: "Theorem 1.4(1) (paper/oeis_a334856.tex); Riccati differential equation for u_z = (log(cos x cosh(z sin x)))'"
+      lean_declaration: "OeisA334856.riccatiSeries_ode"
+      relationship: "exact"
+      notes: "Exact formalization in Q[[x]] for every z in Z."
+    - source: "Theorem 1.4(1) (paper/oeis_a334856.tex); 2-integrality of all Taylor coefficients of u_z(x)"
+      lean_declaration: "OeisA334856.isTwoInt_coeff_riccatiSeries"
+      relationship: "exact"
+      notes: "Exact formalization via IsTwoInt for all z in Z and n >= 0."
+    - source: "Theorem 1.4(2) (paper/oeis_a334856.tex); uniform odd-z, odd-n 2-adic lower bound and exact modulo-24 valuation law for P_n(z)"
+      lean_declaration: "OeisA334856.expSinPoly_odd_two_adic"
+      relationship: "exact"
+      notes: "Exact formalization with nonvanishing iff characterization on oddExactClasses."
+    - source: "Theorem 1.4(3) (paper/oeis_a334856.tex); odd-index 2-adic lower bound and modulo-24 exactness for a(n)"
+      lean_declaration: "OeisA334856.padicValInt_two_a_odd"
+      relationship: "exact"
+      notes: "Exact specialization to OEIS A334856 across all odd n >= 1."
+    - source: "Theorem 1.4(3) (paper/oeis_a334856.tex); odd-index 2-adic lower bound and modulo-24 exactness for A002017(n) = P_n(1)"
+      lean_declaration: "OeisA334856.padicValInt_two_a002017_odd"
+      relationship: "exact"
+      notes: "Exact specialization at z = 1 to OEIS A002017 across all odd n >= 1."
+    - source: "Theorem 1.4(3) (paper/oeis_a334856.tex); Legendre binary-digit identity for v_2(a(6q + 1))"
+      lean_declaration: "OeisA334856.padicValInt_two_a_six_mul_add_one"
+      relationship: "exact"
+      notes: "Exact formalization via padicValNat and binaryDigitSum for all q >= 0."
+    - source: "Theorem 1.4(4) (paper/oeis_a334856.tex); parity slope dichotomy between even slope 1 and odd slope 2/3 for v_2(a(n))"
+      lean_declaration: "OeisA334856.parity_slope_dichotomy"
+      relationship: "exact"
+      notes: "Exact quantitative bounds across even and odd indices."
+    - source: "Theorem 1.5(1) (paper/oeis_a334856.tex); unrestricted composite modulo-(2m + 1)^4 and modulo-(2m + 1)^2 congruences for a(2m + 1)"
+      lean_declaration: "OeisA334856.a_odd_mod_fourth_and_sq"
+      relationship: "exact"
+      notes: "Exact formalization for all m >= 0."
+    - source: "Theorem 1.5(2) (paper/oeis_a334856.tex); modulo-p^{4r+1} supercongruence and base-3 Wieferich valuation law for primes p >= 7"
+      lean_declaration: "OeisA334856.a_prime_pow_ge_seven"
+      relationship: "exact"
+      notes: "Exact formalization for every prime p >= 7 and r >= 1."
+    - source: "Theorem 1.5(3) (paper/oeis_a334856.tex); base-3 Wieferich valuation v_{11}(a(11^r) - (-1)^r) = 2r + 2"
+      lean_declaration: "OeisA334856.a_eleven_pow_wieferich"
+      relationship: "exact"
+      notes: "Exact formalization with nonvanishing for all r >= 1."
+    - source: "Theorem 1.5(4) (paper/oeis_a334856.tex); modulo-5^{4r} supercongruence and exact valuation v_5(a(5^r) - 1) = 2r + 1"
+      lean_declaration: "OeisA334856.a_five_pow"
+      relationship: "exact"
+      notes: "Exact formalization for all r >= 1."
+    - source: "Theorem 1.5(5) (paper/oeis_a334856.tex); modulo-3^{4r+1} supercongruence and exact valuation v_3(a(3^r) - (-1)^r) = 2r"
+      lean_declaration: "OeisA334856.a_three_pow"
+      relationship: "exact"
+      notes: "Exact formalization for all r >= 1."
+    - source: "Theorem 1.5(2, 4, 5) (paper/oeis_a334856.tex); Bala's odd-prime-power supercongruences modulo p^{2r+1} (p >= 5) and 3^{2r}"
+      lean_declaration: "OeisA334856.bala_prime_pow_supercongruences"
+      relationship: "exact"
+      notes: "Exact recovery of all three supercongruences in OEIS A334856 and Notes on A334856."
+    - source: "Theorem 1.5(6) (paper/oeis_a334856.tex); divisibility 2m | a(2m) and congruence a(p + 1) = 1 + (-1)^{(p-1)/2} (mod p) for odd primes p >= 3"
+      lean_declaration: "OeisA334856.a_even_dvd_and_prime_add_one"
+      relationship: "exact"
+      notes: "Exact formalization for all m >= 1 and odd primes p >= 3."
+    - source: "Theorems 1.1(3), 1.3(2), and 1.4(3) (paper/oeis_a334856.tex); combined resolution of Peter Bala's OEIS A334856 2-adic valuation conjectures and full even/odd 2-adic law"
+      lean_declaration: "OeisA334856.oeis_a334856"
+      relationship: "exact"
+      notes: "Combined top-level theorem proving the EGF equation, all three conjectured even branches, the 8n branch, and the odd modulo-24 law."

@@ -1,0 +1,1151 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs,longtable}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+\allowdisplaybreaks
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}{Lemma}[section]
+
+\newcommand{\us}{\_\allowbreak}
+\newcommand{\leandecl}[2]{\texttt{#1} (\texttt{\#L#2})}
+
+\title[Two-Adic Valuations and Wieferich Supercongruences for OEIS A334856]{Two-Adic Valuations, Central-Factorial Pisano Cycles, Riccati Logarithmic Derivatives, and Wieferich Supercongruences for Sequence A334856}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11B65, 11A07; Secondary 05A15, 11B39, 11B83}
+\keywords{Exponential generating function, Lagrange inversion, 2-adic valuation, central factorial numbers, Pisano period, Riccati differential equation, supercongruences, base-3 Wieferich primes, formal verification}
+
+\begin{document}
+
+\begin{abstract}
+Let $A(x) = \sum_{n \ge 1} a(n) x^n / n!$ denote the unique formal power series satisfying $A(x) = \sin(x \exp(A(x)))$, so that $a(n) = (n - 1)! [x^n] \exp(n \sin x)$ for all $n \ge 1$. More generally, let $P_n(z) = n! [x^n] \exp(z \sin x) \in \mathbb{Z}[z]$, and for each $c \in \mathbb{Z}$ let $A_c(x) = \sum_{n \ge 1} a_c(n) x^n / n!$ satisfy $A_c(x) = \sin(x \exp(c A_c(x)))$, with $P_n(c n) = c n a_c(n)$ and $a(n) = a_1(n)$. First, using the second-order differential equation of $\sin^{2k} x$, we expand $P_{2m}(2w)$ and $a_c(2m)$ in the even central factorial numbers $T(2m, 2k)$ and prove that the alternating central-factorial row sum $\sigma(m) = \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k)$ obeys the Pisano congruence $\sigma(m) \equiv F_m - F_{m-1} \pmod{4}$ and the exact period-$6$ cycle $(1, 0, 5, 1, 2, 7)$ modulo $8$. This determines $v_2(a_c(2m))$ for all $c \ne 0$ and $m \ge 1$, establishing in particular $v_2(a(8n + 4)) = 8n + 4$, $v_2(a(8n + 2)) = 8n + p(n)$, and $v_2(a(8n + 6)) = 8n + q(n)$ for all $n \ge 0$ (where $p(n) = 2$ if $n \equiv 1 \pmod{3}$ and $1$ otherwise, and $q(n) = 6$ if $n \equiv 2 \pmod{3}$ and $5$ otherwise), together with $v_2(a(8n)) = 8n + 1 + v_2(n)$ for all $n \ge 1$ and explicit modulo-$4$, modulo-$8$, and modulo-$16n^2$ congruences for the odd parts. Second, we show that $u_z(x) = \frac{d}{dx} \log(\cos x \cosh(z \sin x))$ satisfies the Riccati equation $u_z' = (z^2 \cos^2 x - 1 - 3 \tan^2 x) - 3 (\tan x) u_z - u_z^2$ with $u_z(0) = 0$, so every coefficient of $u_z(x)$ is $2$-integral for every $z \in \mathbb{Z}$. Extracting the dominant $\frac{1}{4} x^4$ and $\frac{1}{6} x^6$ modes of $\log(\cos x \cosh(z \sin x))$ yields, for every odd $z \in \mathbb{Z}$ and every odd $n \ge 1$, the lower bound $2^{e(n)} \mid P_n(z)$ with $e(n) = v_2((n - 1)!) - v_2(\lfloor(n - 1)/3\rfloor!)$, and exact equality $v_2(P_n(z)) = e(n)$ (with $P_n(z) \ne 0$) if and only if $n \bmod 24 \in \{1, 5, 7, 9, 11, 13, 19, 21\}$. Third, we prove the unrestricted composite congruence $a(2m + 1) \equiv (-1)^m (1 - (2m + 1)^2 (3^{2m} - 1)/8) \pmod{(2m + 1)^4}$ for all $m \ge 0$, sharpen the odd-prime-power supercongruences for $a(p^r)$ to modulo $p^{4r+1}$ for $p = 3$ and every prime $p \ge 7$ and to modulo $5^{4r}$ for $p = 5$, and deduce that for $p \ge 7$ one has $a(p^r) \equiv (-1)^{(p^r - 1)/2} \pmod{p^{2r+2}}$ if and only if $p$ is a base-3 Wieferich prime. Every result is formally verified end-to-end in Lean 4 using only the standard foundational axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}
+
+\subsection{Background and problem statement}
+
+On May 13, 2020, Ilya Gutkovskiy introduced sequence A334856 \cite{Gut20} under the defining description \emph{"E.g.f. A(x) satisfies: A(x) = sin(x } exp(A(x)))."* Writing
+
+\[
+  A(x) = \sum_{n \ge 1} a(n)\,\frac{x^n}{n!} \in \mathbb{Q}[[x]],
+\]
+the functional equation $A(x) = \sin(x \exp(A(x)))$ identifies $A(x)$ as the compositional inverse of $\arcsin(x) \exp(-x)$. Its initial terms $a(1), \dots, a(12)$ are
+
+\[
+  1,\ 2,\ 8,\ 48,\ 376,\ 3552,\ 38072,\ 433664,\ 4677184,\ 29762560,\ -793410432,\ -54950522880.
+\]
+The sequence belongs to a coupled family of exponential-sine expansions: defining the integer polynomial sequence
+
+\[
+  P_n(z) = n! [x^n] \exp(z \sin x) \in \mathbb{Z}[z] \qquad (n \ge 0),
+\]
+the evaluation $P_n(1) = n! [x^n] \exp(\sin x)$ is sequence A002017 recorded by N. J. A. Sloane \cite{Slo002017}, while the diagonal evaluation $P_n(n) = n! [x^n] \exp(n \sin x)$ is sequence A293021 introduced by Ilya Gutkovskiy on September 28, 2017 \cite{Gut17}. By classical Lagrange inversion \cite{Com74}, \cite{Ges16}, \cite{Sta99}, as proved for $A(x)$ by Peter Bala in \cite[Proposition 1]{Bala26b} (and recorded in \cite{Bala26a}), one has $P_n(n) = n a(n)$ for all $n \ge 1$, equivalently
+
+\[
+  a(n) = (n - 1)! [x^n] \exp(n \sin x) \qquad (n \ge 1).
+\]
+On September 6, 2026, Peter Bala \cite{Bala26a}, \cite{Bala26b} studied the arithmetic of $(a(n))_{n \ge 1}$ and observed a striking regularity in the $2$-adic valuation $v_2(a(n))$ at even indices, formulating the following three-part conjecture in \cite{Bala26a}:
+
+\begin{itemize}[leftmargin=1.6em]
+\item $v_2(a(8n + 4)) = 8n + 4$ for all $n \ge 0$;
+\item $v_2(a(8n + 2)) = 8n + p(n)$, where $(p(n))_{n \ge 1}$ is the period-$3$ sequence $(2, 1, 1, 2, 1, 1, \dots)$ (which extends consistently to $n = 0$ since $p(0) = 1$ and $v_2(a(2)) = v_2(2) = 1$);
+\item $v_2(a(8n + 6)) = 8n + q(n)$, where $(q(n))_{n \ge 1}$ is the period-$3$ sequence $(5, 6, 5, 5, 6, 5, \dots)$ (which also extends consistently to $n = 0$ since $q(0) = 5$ and $v_2(a(6)) = v_2(3552) = 5$).
+\end{itemize}
+In the accompanying note \cite{Bala26b} (and in \cite{Bala26a}), Peter Bala proved two results: Proposition 1 establishing $a(n) = (n - 1)! [x^n] \exp(n \sin x)$ via Lagrange inversion, and Proposition 2 establishing the supercongruences $a(p^r) \equiv 1 \pmod{p^{2r+1}}$ for primes $p \equiv 1 \pmod{4}$ and $a(p^r) \equiv (-1)^r \pmod{p^{2r+1}}$ for primes $p \equiv 3 \pmod{4}$ with $p > 3$ (identifying in \cite[eq. (4)]{Bala26b} the $k = 3$ summand $\frac{q^2}{4!} (-1)^{(q-1)/2} (3 - 3^q)$ for $q = p^r$). In \cite{Bala26a}, Bala also stated without proof the congruences $a(3^r) \equiv (-1)^r \pmod{3^{2r}}$ for $r \ge 1$, $a(2n) \equiv 0 \pmod{2n}$, $a(4n \pm 1) \equiv \pm 1 \pmod{4n \pm 1}$, and $a(p + 1) \equiv 1 + (-1)^{(p-1)/2} \pmod{p}$ (the last holding for every odd prime $p \ge 3$, whereas at $p = 2$ one has $a(3) = 8 \equiv 0 \pmod{2}$). Bala's three $2$-adic valuation conjectures, the complementary $8n$ branch, and the $2$-adic behavior of $a(n)$ at odd indices all remained completely open.
+
+\subsection{Summary of main theorems}
+
+Throughout this paper, for a prime $p$ and a nonzero integer $N$, we write $v_p(N)$ for the exponent of the highest power of $p$ dividing $N$ (with Lean's convention \texttt{padicValInt p 0 = 0}, though every exact-valuation statement below explicitly proves nonvanishing of its argument). We write $s_2(n)$ for the sum of the binary digits of $n \in \mathbb{N}$, $(F_n)_{n \ge 0}$ for the Fibonacci sequence ($F_0 = 0$, $F_1 = 1$, $F_{n+2} = F_{n+1} + F_n$), and $\mathbb{Z}_{(2)} = \{q \in \mathbb{Q} : 2 \nmid \mathrm{den}(q)\}$ for the local ring of $2$-integral rationals.
+
+To place A334856 in its natural one-parameter setting, define for each $c \in \mathbb{Z}$ the sequence $(a_c(n))_{n \ge 0}$ by $a_c(0) = 0$ and
+
+\[
+  a_c(n) = \sum_{k=1}^{n} S(k, n)\,(c n)^{k-1} \qquad (n \ge 1),
+\]
+where the integer triangle $S(k, n)$ is given by $S(0, 0) = 1$, $S(0, n + 1) = 0$, $S(k + 1, 0) = 0$, and
+
+\[
+  S(k + 1, n + 1) = \sum_{j=0}^{\lfloor n/2 \rfloor} (-1)^j \binom{n}{2j} S(k, n - 2j).
+\]
+Then $P_n(z) = \sum_{k=0}^{n} S(k, n) z^k$, $a(n) = a_1(n)$, and $a_0(n) = S(1, n)$ (so $A_0(x) = \sin x$). Set $A_c(x) = \sum_{n \ge 1} a_c(n) x^n / n!$ and $A(x) = A_1(x)$. Our first theorem provides a self-contained formal-power-series derivation of the generating-function identities and Lagrange inversion for the full family $A_c(x)$, recovering Peter Bala's \cite[Proposition 1]{Bala26b} at $c = 1$.
+
+\begin{theorem}[{One-parameter formal Lagrange inversion and exponential-sine polynomials; cf. \cite[Proposition 1]{Bala26b}}]
+For every $z, c \in \mathbb{Z}$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item The exponential generating function of $P_n(z)$ is $\exp(z \sin x) = \sum_{n \ge 0} P_n(z) x^n / n!$, and for every $m \ge 0$,
+\[
+  m! [x^m] \bigl(\cos x \exp(z \sin x)\bigr) = \sum_{j=0}^{\lfloor m/2 \rfloor} (-1)^j \binom{m}{2j} P_{m-2j}(z).
+\]
+\item For every $n \ge 1$, $P_n(c n) = c n a_c(n)$. At $c = 1$, $\mathrm{A293021}(n) = P_n(n) = n a(n)$ and $a(n) = (n - 1)! [x^n] \exp(n \sin x) = \sum_{k=1}^{n} S(k, n) n^{k-1}$.
+\item In $\mathbb{Q}[[x]]$, $A_c(x)$ is the unique formal power series satisfying $A_c(x) = \sin(x \exp(c A_c(x)))$, and it obeys the left-inverse identity $\Phi_c(A_c(x)) = x$ for $\Phi_c(x) = \arcsin(x) \exp(-c x)$. Specializing to $c = 1$ establishes the defining identity $A(x) = \sin(x \exp(A(x)))$ and uniqueness for A334856 \cite{Gut20}.
+\end{enumerate}
+\end{theorem}
+
+Our second theorem expresses the even-index polynomials $P_{2m}(2w)$ and the even-index terms $a_c(2m)$ in terms of the even central factorial numbers $T(2m, 2k)$ of Riordan \cite[Section 6.5]{Rio68} and Butzer, Schmidt, Stark, and Vogt \cite{BSSV89} (sequence A036969 \cite{Slo036969}), defined for $m, k \ge 1$ by $T(2, 2) = 1$, $T(2, 2k) = 0$ for $k \ge 2$, $T(2m + 2, 2) = 1$, and
+
+\[
+  T(2m + 2, 2k + 2) = T(2m, 2k) + (k + 1)^2 T(2m, 2k + 2),
+\]
+and uncovers exact modulo-$4$ and modulo-$8$ Pisano periodicity laws (cf. Wall \cite{Wal60}) for the alternating central-factorial row sum
+
+\[
+  \sigma(m) = \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) \qquad (m \ge 1).
+\]
+\begin{theorem}[Central-factorial representation and modulo-$4$/modulo-$8$ Pisano cycles]
+For every integer $m \ge 1$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For every $w \in \mathbb{Z}$,
+\[
+  P_{2m}(2w) = (-1)^{m-1} 2^{2m} \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) w^{2k}.
+\]
+\item For every nonzero $c \in \mathbb{Z}$,
+\[
+  a_c(2m) = (-1)^{m-1} 2^{2m-1} \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) (c m)^{2k-1},
+\]
+and in particular $a(2m) = (-1)^{m-1} 2^{2m-1} \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) m^{2k-1}$.
+
+\item The alternating row sum $\sigma(m)$ obeys the Fibonacci congruence
+\[
+  \sigma(m) \equiv F_m - F_{m-1} \pmod{4},
+\]
+with period $6$ modulo $4$, and the sharpened period-$6$ congruence modulo $8$:
+
+\[
+\sigma(m) \equiv \begin{cases} 1 & \text{if } m \equiv 1 \pmod{6}, \\ 0 & \text{if } m \equiv 2 \pmod{6}, \\ 5 & \text{if } m \equiv 3 \pmod{6}, \\ 1 & \text{if } m \equiv 4 \pmod{6}, \\ 2 & \text{if } m \equiv 5 \pmod{6}, \\ 7 & \text{if } m \equiv 0 \pmod{6} \end{cases} \pmod{8}.
+\]
+\end{enumerate}
+\end{theorem}
+
+From Theorem 1.2, every even-index $2$-adic valuation and odd-part congruence follows cleanly, proving all three parts of Peter Bala's conjecture \cite{Bala26a} together with the complementary $8n$ branch, the two-parameter law for $a_c(2m)$, and sharp congruences on the normalized odd parts.
+
+\begin{theorem}[Complete even-index $2$-adic valuation and odd-part law; resolution of Peter Bala's conjecture \cite{Bala26a}]
+Define for every $n \ge 0$
+\[
+p(n) = \begin{cases} 2 & \text{if } n \equiv 1 \pmod{3}, \\ 1 & \text{otherwise,} \end{cases} \qquad q(n) = \begin{cases} 6 & \text{if } n \equiv 2 \pmod{3}, \\ 5 & \text{otherwise.} \end{cases}
+\]
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item (Two-parameter formula.) For every nonzero $c \in \mathbb{Z}$ and every $m \ge 1$, one has $a_c(2m) \ne 0$ and
+\[
+v_2(a_c(2m)) = \begin{cases} 2m - 1 + v_2(c m) & \text{if } 2 \mid c m, \\ 2m & \text{if } 2 \nmid c m \text{ and } m \equiv 5 \pmod{6}, \\ 2m - 1 & \text{if } 2 \nmid c m \text{ and } m \equiv 1, 3 \pmod{6}. \end{cases}
+\]
+\item (All four residue classes modulo $8$ for $a(n)$.) One has:
+\end{enumerate}
+\end{theorem}
+
+   - \emph{$a(8n + 4) \ne 0$ and $v_2(a(8n + 4)) = 8n + 4$ for all $n \ge 0$;}
+
+   - \emph{$a(8n + 2) \ne 0$ and $v_2(a(8n + 2)) = 8n + p(n)$ for all $n \ge 0$;}
+
+   - \emph{$a(8n + 6) \ne 0$ and $v_2(a(8n + 6)) = 8n + q(n)$ for all $n \ge 0$;}
+
+   - \emph{$a(8n) \ne 0$ and $v_2(a(8n)) = 8n + 1 + v_2(n)$ for all $n \ge 1$.}
+
+   \emph{Equivalently, for every even integer $M \ge 2$, one has $a(M) \ne 0$ and}
+
+\[
+v_2(a(M)) = \begin{cases} M - 2 + v_2(M) & \text{if } M \equiv 0 \pmod{4}, \\ M & \text{if } M \equiv 10 \pmod{12}, \\ M - 1 & \text{if } M \equiv 2, 6 \pmod{12}. \end{cases}
+\]
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \emph{(Odd-part congruences.) One has:}
+\end{enumerate}
+   - \emph{$a(8n + 4) / 2^{8n+4} \equiv -(2n + 1) \pmod{4}$ for all $n \ge 0$;}
+
+   - \emph{$a(8n) / (2^{8n+1} n) \equiv -1 \pmod{16 n^2}$ for all $n \ge 1$;}
+
+   - \emph{$m \cdot (a(2m) / 2^{2m-1}) \equiv 1 \pmod{8}$ for all $m \equiv 1 \pmod{6}$;}
+
+   - \emph{$m \cdot (a(2m) / 2^{2m-1}) \equiv 5 \pmod{8}$ for all $m \equiv 3 \pmod{6}$;}
+
+   - \emph{$m \cdot (a(2m) / 2^{2m}) \equiv 1 \pmod{4}$ for all $m \equiv 5 \pmod{6}$.}
+
+Notice that when $m$ is odd, $\sigma(m) \equiv 2 \pmod{8}$ for $m \equiv 5 \pmod{6}$ directly explains both the isolated $+1$ jump in $p(n)$ at $n \equiv 1 \pmod{3}$ (since $8n + 2 = 2(4n + 1)$ and $4n + 1 \equiv 5 \pmod{6} \iff n \equiv 1 \pmod{3}$) and the isolated $+1$ jump in $q(n)$ at $n \equiv 2 \pmod{3}$ (since $8n + 6 = 2(4n + 3)$ and $4n + 3 \equiv 5 \pmod{6} \iff n \equiv 2 \pmod{3}$), while $8n + 6$ contains no extra jump compared with $8n + 2$ once $8n + 5 = (8n + 6) - 1$ is recognized as the baseline $2m - 1$.
+
+At odd indices $n = 2m + 1$, the $2$-adic behavior changes regime completely: the asymptotic slope drops from $1$ to $2/3$, and the naive central-factorial decomposition has no analogue because $\exp(z \sin x) + \exp(-z \sin x) = 2 \cosh(z \sin x)$ yields $(n - 1)! [x^{n-1}] (\cos x \cosh(z \sin x))$ upon differentiation. Our fourth theorem solves the odd-index problem uniformly for \emph{every} odd integer $z$, via a nonlinear Riccati differential equation for the logarithmic derivative of $G_z(x) = \cos x \cosh(z \sin x)$ that enjoys automatic $2$-integrality.
+
+\begin{theorem}[Two-adic Riccati theorem, complete modulo-$24$ odd-index valuation law, and parity slope dichotomy]
+For each $z \in \mathbb{Z}$, set $G_z(x) = \cos x \cosh(z \sin x)$ and $u_z(x) = G_z'(x) / G_z(x) = \frac{d}{dx} \log G_z(x)$, and define the set of eight odd residue classes modulo $24$
+\[
+  \mathcal{R}_{24} = \{1, 5, 7, 9, 11, 13, 19, 21\}.
+\]
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item (Riccati equation and $2$-integrality.) For every $z \in \mathbb{Z}$, one has $u_z(0) = 0$,
+\[
+  u_z'(x) = \bigl(z^2 \cos^2 x - 1 - 3 \tan^2 x\bigr) - 3 (\tan x) u_z(x) - u_z(x)^2,
+\]
+and $[x^k] u_z(x) \in \mathbb{Z}_{(2)}$ for every $k \ge 0$.
+
+\item (Uniform modulo-$24$ odd-index law.) For every odd $z \in \mathbb{Z}$ and every odd $n \ge 1$, set
+\[
+  e(n) = v_2\bigl((n - 1)!\bigr) - v_2\bigl(\lfloor (n - 1)/3 \rfloor!\bigr).
+\]
+Then $2^{e(n)} \mid P_n(z)$, one has $(P_n(z) \ne 0 \text{ and } v_2(P_n(z)) = e(n))$ if and only if $n \bmod 24 \in \mathcal{R}_{24}$, and $2^{e(n)+1} \mid P_n(z)$ whenever $n \bmod 24 \notin \mathcal{R}_{24}$.
+
+\item (Specializations to A334856 and A002017.) For every odd $n \ge 1$, both $a(n)$ and $\mathrm{A002017}(n) = P_n(1)$ are divisible by $2^{e(n)}$, satisfy exact equality $v_2 = e(n)$ (with nonvanishing) if and only if $n \bmod 24 \in \mathcal{R}_{24}$, and are divisible by $2^{e(n)+1}$ when $n \bmod 24 \in \{3, 15, 17, 23\}$. In particular, for every $q \ge 0$, $a(6q + 1) \ne 0$ and
+\[
+  v_2\bigl(a(6q + 1)\bigr) = v_2\bigl((6q)!\bigr) - v_2\bigl((2q)!\bigr) = 4q + s_2(q) - s_2(3q).
+\]
+\item (Parity slope dichotomy.) Every even $n \ge 2$ satisfies $v_2(a(n)) \ge n - 1$, with equality for all $n \equiv 2, 6 \pmod{12}$; every odd $n \ge 1$ with $a(n) \ne 0$ satisfies $3 v_2(a(n)) + 3 s_2(n - 1) \ge 2(n - 1)$, while every $n$ with $n \bmod 24 \in \mathcal{R}_{24}$ satisfies $a(n) \ne 0$ and $3 v_2(a(n)) \le 2(n - 1) + 3 s_2(\lfloor (n - 1)/3 \rfloor)$, so that $v_2(a(n))/n = \frac{2}{3} + O((\log n)/n)$ along all eight classes in $\mathcal{R}_{24}$.
+\end{enumerate}
+\end{theorem}
+
+Note that $n = 3 \notin \mathcal{R}_{24}$ exhibits an actual zero $\mathrm{A002017}(3) = P_3(1) = 0$ (while $a(3) = 8$ has $v_2(a(3)) = 3 > 1 = e(3)$), showing that both the restriction $n \bmod 24 \in \mathcal{R}_{24}$ and the explicit nonvanishing clause are completely sharp.
+
+Finally, our fifth theorem pushes the odd-$p$-adic and composite congruences of \cite{Bala26a} and \cite[Proposition 2]{Bala26b} to the fourth power of the modulus, proving an unrestricted composite modulo-$n^4$ congruence for all odd $n = 2m + 1$, sharp modulo-$p^{4r+1}$ (and modulo-$5^{4r}$) odd-prime-power supercongruences for every odd prime $p$, an exact criterion linking the modulus $p^{2r+2}$ to the base-3 Wieferich condition $3^{p-1} \equiv 1 \pmod{p^2}$ \cite{Wie09} (instantiated at the classical base-3 Wieferich prime $p = 11$, where $3^{10} - 1 = 59048 = 11^2 \cdot 488$), and complete proofs of Peter Bala's remaining congruences from \cite{Bala26a}. Notice that $(3^{2m} - 1)/8 \in \mathbb{Z}$ for every $m \ge 0$ because $3^{2m} = 9^m \equiv 1 \pmod{8}$, so no coprimality restriction is needed to state the modulo-$(2m + 1)^4$ law in $\mathbb{Z}$.
+
+\begin{theorem}[Composite and prime-power Wieferich supercongruences]
+Sharpening~\cite[Proposition 2]{Bala26b} and~\cite{Bala26a}, the following congruences hold:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item (Unrestricted composite odd-index congruence.) For every integer $m \ge 0$,
+\[
+  a(2m + 1) \equiv (-1)^m \left(1 - (2m + 1)^2\,\frac{3^{2m} - 1}{8}\right) \pmod{(2m + 1)^4},
+\]
+and hence $a(2m + 1) \equiv (-1)^m \pmod{(2m + 1)^2}$ (strengthening Bala's $a(4n \pm 1) \equiv \pm 1 \pmod{4n \pm 1}$ \cite{Bala26a}).
+
+\item (Primes $p \ge 7$ and the base-3 Wieferich criterion.) For every prime $p \ge 7$ and integer $r \ge 1$, set $q = p^r$ and $\varepsilon = (-1)^{(q-1)/2}$. Then
+\[
+  a(p^r) \equiv \varepsilon \left(1 - p^{2r}\,\frac{3^{p^r - 1} - 1}{8}\right) \pmod{p^{4r+1}},
+\]
+in particular $a(p^r) \equiv \varepsilon \pmod{p^{2r+1}}$ \cite[Proposition 2]{Bala26b}. Moreover, for every integer $0 \le s \le 2r + 1$,
+
+\[
+  a(p^r) \equiv \varepsilon \pmod{p^{2r+s}} \iff 3^{p-1} \equiv 1 \pmod{p^s}
+\]
+(so at $s = 2$, $a(p^r) \equiv \varepsilon \pmod{p^{2r+2}}$ if and only if $p$ is a base-3 Wieferich prime), and whenever $v_p(3^{p-1} - 1) \le 2r$, one has $a(p^r) \ne \varepsilon$ and
+
+\[
+  v_p\bigl(a(p^r) - \varepsilon\bigr) = 2r + v_p(3^{p-1} - 1).
+\]
+\item (The base-3 Wieferich prime $p = 11$.) For every $r \ge 1$, $a(11^r) \ne (-1)^r$, $v_{11}(a(11^r) - (-1)^r) = 2r + 2$, and $a(11^r) \equiv (-1)^r \pmod{11^{2r+2}}$.
+\item (The prime $p = 5$.) For every $r \ge 1$,
+\[
+  a(5^r) \equiv 1 - 5^{2r}\,\frac{3^{5^r - 1} - 1}{8} \pmod{5^{4r}},
+\]
+$a(5^r) \ne 1$, $v_5(a(5^r) - 1) = 2r + 1$, and $a(5^r) \equiv 1 \pmod{5^{2r+1}}$.
+
+\item (The prime $p = 3$.) For every $r \ge 1$,
+\[
+  a(3^r) \equiv (-1)^r \left(1 - 3^{2r}\,\frac{3^{3^r - 1} - 1}{8}\right) \pmod{3^{4r+1}},
+\]
+$a(3^r) \ne (-1)^r$, $v_3(a(3^r) - (-1)^r) = 2r$, and $a(3^r) \equiv (-1)^r \pmod{3^{2r}}$ (proving and sharpening Bala's stated modulo-$3^{2r}$ congruence \cite{Bala26a}).
+
+\item (Even divisibility and shifted-prime congruence \cite{Bala26a}.) For every $m \ge 1$, $a(2m) \equiv 0 \pmod{2m}$; for every odd prime $p \ge 3$, $a(p + 1) \equiv 1 + (-1)^{(p-1)/2} \pmod{p}$.
+\end{enumerate}
+\end{theorem}
+
+The remainder of the paper is organized as follows. Section 2 develops the formal-power-series calculus and proves Theorem 1.1. Section 3 proves the even central-factorial identities and the modulo-$4$ and modulo-$8$ Pisano laws (Theorem 1.2), and Section 4 deduces Theorem 1.3. Section 5 proves the Riccati $2$-integrality theorem and the complete modulo-$24$ odd-index valuation law (Theorem 1.4). Section 6 establishes all composite and odd-prime-power supercongruences (Theorem 1.5). Section 7 gives numerical tables illustrating every regime, and Section 8 summarizes the Lean 4 formalization.
+
+\section{Formal Power Series and One-Parameter Lagrange Inversion}
+
+We work entirely algebraically in the formal power series ring $\mathbb{Q}[[x]]$, avoiding any analytic convergence hypotheses so that every argument transfers verbatim to Lean 4.
+
+\subsection{Formal composition, differentiation, and elementary series}
+
+For $F, g \in \mathbb{Q}[[x]]$ with constant term $g(0) = [x^0] g = 0$, define the formal composition $F \circ g \in \mathbb{Q}[[x]]$ by
+
+\[
+  [x^n](F \circ g) = \sum_{k=0}^{n} ([x^k] F)\,[x^n](g^k) \qquad (n \ge 0).
+\]
+Since $g(0) = 0$, induction on $k$ gives $[x^n](g^k) = 0$ for every $k > n$, so extending the upper limit from $n$ to any $N \ge n$ leaves the sum unchanged. From this truncation invariance one checks immediately that $F \mapsto F \circ g$ is a $\mathbb{Q}$-algebra homomorphism (\texttt{compSeries\us{}add}, \texttt{compSeries\us{}mul}, \texttt{compSeries\us{}pow}), that $X \circ g = g$ and $F \circ X = F$, and that two arguments $g_1, g_2$ with $g_1(0) = g_2(0) = 0$ agreeing on coefficients $0, \dots, N$ produce compositions $F \circ g_1$ and $F \circ g_2$ agreeing on coefficients $0, \dots, N$.
+
+Define the formal derivative $D : \mathbb{Q}[[x]] \to \mathbb{Q}[[x]]$ by $[x^n](Df) = (n + 1)[x^{n+1}] f$. By direct coefficient comparison, $D$ is $\mathbb{Q}$-linear, obeys the Leibniz rule $D(fg) = (Df)g + f(Dg)$ and power rule $D(g^k) = k g^{k-1} Dg$, and satisfies the formal chain rule
+
+\[
+  D(F \circ g) = \bigl((DF) \circ g\bigr)\,Dg \qquad (g(0) = 0),
+\]
+since for each $n \ge 0$ one may truncate $F$ to degree $n + 1$ and apply the power rule termwise. Moreover, if $Df = Dg$ and $f(0) = g(0)$, then $f = g$ because $(n + 1)[x^{n+1}] f = (n + 1)[x^{n+1}] g$ and $n + 1 \ne 0$ in $\mathbb{Q}$. Similarly, a first-order Cauchy problem $Df = A f$ with $f(0) = 0$ forces $f = 0$ by strong induction on $n$.
+
+We define the standard elementary series in $\mathbb{Q}[[x]]$ directly by their rational Taylor coefficients:
+
+\[
+  \exp x = \sum_{n \ge 0} \frac{x^n}{n!}, \qquad \sin x = \sum_{m \ge 0} \frac{(-1)^m x^{2m+1}}{(2m + 1)!}, \qquad \cos x = \sum_{m \ge 0} \frac{(-1)^m x^{2m}}{(2m)!},
+\]
+\[
+  \arcsin x = \sum_{m \ge 0} \frac{\binom{2m}{m}}{4^m (2m + 1)}\,x^{2m+1}, \qquad \cosh x = \sum_{m \ge 0} \frac{x^{2m}}{(2m)!}, \qquad \sinh x = \sum_{m \ge 0} \frac{x^{2m+1}}{(2m + 1)!},
+\]
+together with $(1 + f)^{-1} = \sum_{k \ge 0} (-1)^k f^k$ and $\log(1 + f) = \sum_{k \ge 1} \frac{(-1)^{k-1}}{k} f^k$ for $f(0) = 0$, and $\tan x = (\sin x)(1 + (\cos x - 1))^{-1}$. Standard coefficient checks yield:
+
+\begin{itemize}[leftmargin=1.6em]
+\item $D(\exp x) = \exp x$, $D(\sin x) = \cos x$, $D(\cos x) = -\sin x$, $D(\cosh x) = \sinh x$, $D(\sinh x) = \cosh x$;
+\item $\exp(g_1 + g_2) = (\exp g_1)(\exp g_2)$ for $g_1(0) = g_2(0) = 0$ (since $h = \exp(g_1 + g_2) \exp(-g_1) \exp(-g_2)$ satisfies $Dh = 0$ and $h(0) = 1$);
+\item $\sin^2 x + \cos^2 x = 1$ and $\cosh^2 x - \sinh^2 x = 1$ (since their derivatives vanish and their constant terms equal $1$);
+\item $(1 + f) \cdot (1 + f)^{-1} = 1$, $D(\log(1 + f)) = (Df)(1 + f)^{-1}$, and $\exp(\log(1 + f)) = 1 + f$ (since $q = (1 + f) \exp(-\log(1 + f))$ has $Dq = 0$ and $q(0) = 1$);
+\item $(1 - x^2)(D\arcsin x)^2 = 1$, obtained from the second-order identity $(1 - x^2) D^2(\arcsin x) = x D(\arcsin x)$ (from $(2m + 2)^2 \frac{\binom{2m+2}{m+1}}{4^{m+1}} = (2m + 1)^2 \frac{\binom{2m}{m}}{4^m}$), which gives $D((1 - x^2)(D\arcsin x)^2) = 0$;
+\item $\arcsin(\sin x) = x$ and $\sin(\arcsin x) = x$: setting $h = \arcsin(\sin x)$, one has $(Dh)^2 = ((D\arcsin) \circ \sin x)^2 \cos^2 x = ((1 - \sin^2 x)((D\arcsin) \circ \sin x)^2) = 1$, and evaluating $D(h - x)(h + x) = 0$ recursively with $(Dh)(0) = 1$ forces $Dh = 1$ and hence $h = x$; composing $\sin(h) = \sin x$ on the right with $\arcsin x$ and proving associativity of formal composition (for polynomials first, then by degree truncation) yields $\sin(\arcsin x) = x$.
+\end{itemize}
+\subsection{Exponential-sine polynomials and formal Lagrange inversion}
+
+\begin{lemma}[Bell-type triangle for $\sin x$]
+For every $k, n \ge 0$, $[x^n]((\sin x)^k / k!) = S(k, n) / n!$.
+\end{lemma}
+
+\begin{proof}
+We induct on $k$. For $k = 0$, $(\sin x)^0 / 0! = 1$ matches $S(0, 0) = 1$ and $S(0, n + 1) = 0$. Assuming the identity for $k$, we have $[x^0]((\sin x)^{k+1} / (k + 1)!) = 0 = S(k + 1, 0)$, and for every $n \ge 0$ the chain rule gives
+\[
+  D\left(\frac{(\sin x)^{k+1}}{(k + 1)!}\right) = \cos x \cdot \frac{(\sin x)^k}{k!}.
+\]
+Extracting $[x^n]$ and multiplying by $n!$ yields
+
+\[
+  (n + 1)! [x^{n+1}]\left(\frac{(\sin x)^{k+1}}{(k + 1)!}\right) = \sum_{j=0}^{\lfloor n/2 \rfloor} (-1)^j \binom{n}{2j} S(k, n - 2j) = S(k + 1, n + 1),
+\]
+which closes the induction.
+
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.1]
+(1) For any $z \in \mathbb{Z}$ and $n \ge 0$, since $S(k, n) = 0$ for $k > n$, Lemma 2.1 yields
+\[
+  [x^n] \exp(z \sin x) = \sum_{k=0}^{n} z^k [x^n]\left(\frac{(\sin x)^k}{k!}\right) = \frac{1}{n!} \sum_{k=0}^{n} S(k, n) z^k = \frac{P_n(z)}{n!}.
+\]
+Multiplying by $\cos x = \sum_{j \ge 0} (-1)^j x^{2j} / (2j)!$ and extracting $[x^m]$ gives the second formula of (1), which also coincides with $P_{m+1}(z) / z$ when $z \ne 0$ since $D(\exp(z \sin x)) = z \cos x \exp(z \sin x)$.
+
+(2) Since $S(0, n) = 0$ for every $n \ge 1$,
+
+\[
+  P_n(c n) = \sum_{k=1}^{n} S(k, n)(c n)^k = c n \sum_{k=1}^{n} S(k, n)(c n)^{k-1} = c n\,a_c(n).
+\]
+Taking $c = 1$ gives $\mathrm{A293021}(n) = P_n(n) = n a(n)$, $a(n) = \sum_{k=1}^{n} S(k, n) n^{k-1}$, and $a(n) = P_n(n)/n = (n - 1)! [x^n] \exp(n \sin x)$ \cite[Proposition 1]{Bala26b}.
+
+(3) We verify the general formal Lagrange inversion identity (cf. \cite{Com74}, \cite{Ges16}, \cite{Sta99}) directly in $\mathbb{Q}[[x]]$. Let $\Psi_c(x) = x \exp(-c x)$, so that $\Phi_c(x) = \arcsin(x) \exp(-c x) = \Psi_c(\arcsin x)$ has $\Phi_c(0) = 0$ and $[x^1]\Phi_c = 1$. Every formal power series $\Phi$ with $\Phi(0) = 0$ and $[x^1]\Phi = 1$ admits a unique right inverse $B$ ($\Phi(B(x)) = x$, $B(0) = 0$), constructed coefficient-by-coefficient because for $n \ge 1$,
+
+\[
+  [x^n](\Phi \circ B) = [x^n] B + \sum_{k=2}^{n} ([x^k]\Phi)\,[x^n](B^k),
+\]
+and $[x^n](B^k)$ for $k \ge 2$ depends only on $[x^1] B, \dots, [x^{n-1}] B$. Let $B_c \in \mathbb{Q}[[x]]$ be this unique series satisfying $\Phi_c(B_c(x)) = x$ with $B_c(0) = 0$, and set $U_c(x) = \arcsin(B_c(x))$, so $B_c(x) = \sin(U_c(x))$ and $U_c(x) \exp(-c \sin(U_c(x))) = x$, i.e., $U_c(x) = x \exp(c B_c(x))$ and therefore
+
+\[
+  B_c(x) = \sin\bigl(x \exp(c B_c(x))\bigr).
+\]
+To identify $[x^n] B_c = a_c(n)/n!$ for all $n \ge 1$, fix $n \ge 1$ and apply the formal residue operator $\mathrm{Res}(h) = [x^{-1}] h$ on finite-tailed Laurent series $\mathbb{Q}((x))$ (represented cleanly in $\mathbb{Q}[[x]]$ by shifting by $x^n$, using the fundamental fact that $\mathrm{Res}(Dh) = 0$ for every Laurent series $h$, because the derivative of $x^j$ is $j x^{j-1}$ and vanishes at $j = -1$): writing $W_c(y) = \exp(c \sin y)$, so that $\Phi_c(\sin y) = y / W_c(y)$ and $U_c(\Phi_c(\sin y)) = y$, we substitute $x = y / W_c(y)$ into $D(B_c)(x) = \sum_{m \ge 1} m ([x^m] B_c) x^{m-1}$. Multiplying by $D(y / W_c(y))$ yields the chain-rule identity in $\mathbb{Q}[[y]]$:
+
+\[
+  \cos y = D(\sin y) = D\bigl(B_c(y / W_c(y))\bigr) = \sum_{m \ge 1} m ([x^m] B_c)\,\left(\frac{y}{W_c(y)}\right)^{m-1} D\left(\frac{y}{W_c(y)}\right).
+\]
+Multiply by $(W_c(y) / y)^n$, i.e., extract $[y^{n-1}]$ after multiplying by $W_c(y)^n$: for every $m \ne n$, the Laurent term $\frac{1}{m - n} D((y / W_c(y))^{m-n})$ has zero $[y^{-1}]$ coefficient (for $m > n$ it is a derivative in $\mathbb{Q}[[y]]$, and for $1 \le m < n$ writing $(y / W_c(y))^{-(n-m)} = y^{-(n-m)} H(y)$ with $H \in \mathbb{Q}[[y]]$ gives the derivative of a finite-tailed Laurent series, whose coefficient of $y^{-1}$ vanishes), whereas for $m = n$ the product $(y / W_c(y))^{-1} D(y / W_c(y)) = y^{-1} - (DW_c)/W_c$ has $[y^{-1}]$ coefficient equal to $1$. Hence
+
+\[
+  n [x^n] B_c = [y^{n-1}]\bigl(\cos y\,W_c(y)^n\bigr) = [y^{n-1}]\bigl(\cos y \exp(c n \sin y)\bigr).
+\]
+When $c = 0$, $a_0(n) = \sum_{k=1}^{n} S(k, n) \cdot 0^{k-1} = S(1, n)$ (as $0^0 = 1$), so $n [x^n] B_0 = [y^{n-1}] \cos y = n [y^n] \sin y = S(1, n)/(n - 1)! = n a_0(n)/n!$ and $B_0(x) = \sin x = A_0(x)$. When $c \ne 0$, since $D(\exp(c n \sin y)) = c n \cos y \exp(c n \sin y)$, we obtain
+
+\[
+  c n \cdot n [x^n] B_c = [y^{n-1}] D\bigl(\exp(c n \sin y)\bigr) = n [y^n] \exp(c n \sin y) = n\,\frac{P_n(c n)}{n!} = \frac{c n^2 a_c(n)}{n!},
+\]
+and canceling $c n^2 \ne 0$ gives $[x^n] B_c = a_c(n)/n!$. Thus $B_c = A_c$, establishing both $A_c(x) = \sin(x \exp(c A_c(x)))$ and $\Phi_c(A_c(x)) = x$. Finally, if $B \in \mathbb{Q}[[x]]$ satisfies $B = \sin(x \exp(c B))$, then $B(0) = \sin(0) = 0$, and for every $n \ge 1$ the coefficient $[x^n] \sin(x \exp(c B))$ depends only on $[x^0] B, \dots, [x^{n-1}] B$ (because $[x^n](x \exp(c B)) = [x^{n-1}] \exp(c B)$ depends only on $[x^1] B, \dots, [x^{n-1}] B$), so strong induction on $n$ gives $B = A_c$. Specializing to $c = 1$ yields the statement for $A(x)$, and direct evaluation of the recurrence produces $a(1), \dots, a(10)$ as listed in Section 1.1.
+
+\end{proof}
+
+\section{Central-Factorial Expansion and Modulo-4/Modulo-8 Pisano Cycles}
+
+\subsection{Even central factorial numbers and powers of $\sin x$}
+
+Recall the even central factorial numbers $T(2m, 2k)$ ($m \ge 1$, $k \ge 1$) of Riordan \cite[Section 6.5]{Rio68} and Butzer, Schmidt, Stark, and Vogt \cite{BSSV89} (sequence A036969 \cite{Slo036969}), defined recursively by
+
+\[
+  T(2, 2) = 1, \qquad T(2, 2k) = 0 \ \ (k \ge 2), \qquad T(2m + 2, 2) = 1,
+\]
+\[
+  T(2m + 2, 2k + 2) = T(2m, 2k) + (k + 1)^2 T(2m, 2k + 2) \qquad (m \ge 1,\ k \ge 1),
+\]
+with $T(2m, 2k) = 0$ for $k > m$ and diagonal $T(2m, 2m) = 1$. The first five rows $(T(2m, 2k))_{1 \le k \le m}$ are $(1)$, $(1, 1)$, $(1, 5, 1)$, $(1, 21, 14, 1)$, and $(1, 85, 147, 30, 1)$.
+
+\begin{lemma}[Differential identity and Taylor coefficients of $(\sin x)^{2k}$]
+For every integer $k \ge 1$, set $f_k(x) = \frac{2^{2k-1}}{(2k)!} (\sin x)^{2k} \in \mathbb{Q}[[x]]$, with $f_0(x) = 0$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $D^2 f_k = 4 f_{k-1} - 4 k^2 f_k$ for $k \ge 2$, and $D^2 f_1 = 2 - 4 f_1$.
+\item For every $m \ge 1$ and $k \ge 1$,
+\[
+  [x^{2m}]\bigl((\sin x)^{2k}\bigr) = (-1)^{m-k}\,\frac{2^{2m - 2k}\,(2k)!}{(2m)!}\,T(2m, 2k),
+\]
+\end{enumerate}
+while $[x^{2m+1}]((\sin x)^{2k}) = 0$ and $[x^{2m}]((\sin x)^{2k+1}) = 0$.
+
+\end{lemma}
+
+\begin{proof}
+(1) By the chain and Leibniz rules together with $\cos^2 x = 1 - \sin^2 x$, for any $k \ge 1$,
+\[
+  D\bigl((\sin x)^{2k}\bigr) = 2k (\sin x)^{2k-1} \cos x,
+\]
+\[
+  D^2\bigl((\sin x)^{2k}\bigr) = 2k(2k - 1)(\sin x)^{2k-2}(1 - \sin^2 x) - 2k (\sin x)^{2k} = 2k(2k - 1)(\sin x)^{2k-2} - 4k^2 (\sin x)^{2k}.
+\]
+For $k = 1$, $f_1(x) = (\sin x)^2$ gives $D^2 f_1 = 2 - 4 f_1$. For $k \ge 2$, multiplying by $2^{2k-1}/(2k)!$ and using $\frac{2k(2k - 1) \cdot 2^{2k-1}}{(2k)!} = 4 \cdot \frac{2^{2k-3}}{(2k - 2)!}$ gives $D^2 f_k = 4 f_{k-1} - 4 k^2 f_k$.
+
+(2) Parity of $(\sin x)^r$ follows by induction on $r$ because $\sin x$ is odd. Equivalently to the displayed formula for $[x^{2m}]((\sin x)^{2k})$, we prove by induction on $m \ge 1$ that for all $k \ge 1$,
+
+\[
+  (2m)! [x^{2m}] f_k = (-1)^{m-k}\,2^{2m-1}\,T(2m, 2k).
+\]
+At $m = 1$, $f_1(x) = x^2 + O(x^4)$ has $2! [x^2] f_1 = 2 = (-1)^0 2^1 T(2, 2)$, while for $k \ge 2$ the series $f_k$ starts at $x^{2k}$ so $2! [x^2] f_k = 0 = T(2, 2k)$. Suppose the claim holds for $m \ge 1$. For $k = 1$, taking $[x^{2m}]$ of $D^2 f_1 = 2 - 4 f_1$ and multiplying by $(2m)!$ gives
+
+\[
+  (2m + 2)! [x^{2m+2}] f_1 = -4 (2m)! [x^{2m}] f_1 = -4 (-1)^{m-1} 2^{2m-1} T(2m, 2) = (-1)^m 2^{2m+1} T(2m + 2, 2),
+\]
+since $T(2m, 2) = T(2m + 2, 2) = 1$. For $k = j + 2 \ge 2$, taking $[x^{2m}]$ of $D^2 f_{j+2} = 4 f_{j+1} - 4(j + 2)^2 f_{j+2}$ and multiplying by $(2m)!$ yields
+
+\[
+  (2m + 2)! [x^{2m+2}] f_{j+2} = 4 (2m)! [x^{2m}] f_{j+1} - 4(j + 2)^2 (2m)! [x^{2m}] f_{j+2}
+\]
+\[
+  = 4 (-1)^{m-j-1} 2^{2m-1} T(2m, 2j + 2) - 4(j + 2)^2 (-1)^{m-j-2} 2^{2m-1} T(2m, 2j + 4)
+\]
+\begin{align*}
+  &= (-1)^{(m+1)-(j+2)} 2^{2m+1} \bigl(T(2m, 2j + 2) + (j + 2)^2 T(2m, 2j + 4)\bigr) \\
+  &= (-1)^{(m+1)-(j+2)} 2^{2m+1} T(2m + 2, 2j + 4),
+\end{align*}
+as both $(-1)^{m-j-1}$ and $-(-1)^{m-j-2}$ equal $(-1)^{(m+1)-(j+2)}$. Multiplying by $(2k)!/2^{2k-1}$ completes the induction.
+
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.2(1)--(2)]
+Let $m \ge 1$ and $w \in \mathbb{Z}$. By Theorem 1.1(1) and Lemma 3.1(2), the odd powers $(\sin x)^{2k+1}$ contribute $0$ to $[x^{2m}] \exp(2w \sin x)$, as does the $k = 0$ constant term (since $2m \ge 2$), while the even powers $2k$ ($1 \le k \le m$) yield
+\[
+  P_{2m}(2w) = (2m)! \sum_{k=1}^{m} \frac{(2w)^{2k}}{(2k)!}\,[x^{2m}]\bigl((\sin x)^{2k}\bigr) = \sum_{k=1}^{m} 2^{2k} w^{2k} (-1)^{m-k} 2^{2m-2k} T(2m, 2k)
+\]
+\[
+  = (-1)^{m-1} 2^{2m} \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) w^{2k},
+\]
+since $(-1)^{m-k} = (-1)^{m-1} (-1)^{k-1}$ for $1 \le k \le m$. This proves (1). Now take $c \in \mathbb{Z} \setminus \{0\}$ and substitute $w = c m$: by Theorem 1.1(2), $2 c m\,a_c(2m) = P_{2m}(2 c m)$, so
+
+\begin{align*}
+  2 c m\,a_c(2m) &= (-1)^{m-1} 2^{2m} \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) (c m)^{2k} \\
+  &= 2 c m \cdot (-1)^{m-1} 2^{2m-1} \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) (c m)^{2k-1}.
+\end{align*}
+Since $2 c m \ne 0$ in $\mathbb{Z}$, canceling $2 c m$ gives (2), and $c = 1$ gives the formula for $a(2m)$.
+
+\end{proof}
+
+\subsection{Modulo-4 and modulo-8 Pisano cycles for the alternating row sum}
+
+The key arithmetic insight behind Theorem 1.2(3) is that the multiplier $k^2$ in the central-factorial recurrence $T(2m + 2, 2k) = T(2m, 2k - 2) + k^2 T(2m, 2k)$ depends modulo $8$ \emph{only} on $k \bmod 4$:
+
+\[
+k^2 \equiv \begin{cases} 0 & \text{if } k \equiv 0 \pmod{4}, \\ 1 & \text{if } k \equiv 1 \text{ or } 3 \pmod{4}, \\ 4 & \text{if } k \equiv 2 \pmod{4} \end{cases} \pmod{8}.
+\]
+Consequently, partitioning each row $m \ge 1$ into its four residue-class slice sums
+
+\[
+  S_r(m) = \sum_{\substack{1 \le k \le m \\ k \equiv r \pmod{4}}} T(2m, 2k) \qquad (r \in \{0, 1, 2, 3\})
+\]
+closes into an exact finite-state linear recurrence modulo $8$, and into a two-state Fibonacci recurrence modulo $4$.
+
+\begin{lemma}[Modulo-$8$ slice transitions]
+For every $m \ge 1$, $\sigma(m) = (S_1(m) + S_3(m)) - (S_0(m) + S_2(m))$, and
+\[
+  S_0(m + 1) \equiv S_3(m), \qquad S_1(m + 1) \equiv S_0(m) + S_1(m),
+\]
+\[
+  S_2(m + 1) \equiv S_1(m) + 4 S_2(m), \qquad S_3(m + 1) \equiv S_2(m) + S_3(m) \pmod{8}.
+\]
+\end{lemma}
+
+\begin{proof}
+Partitioning $\{1, \dots, m\}$ by $k \bmod 4 \in \{0, 1, 2, 3\}$ and noting $(-1)^{k-1} = +1$ for $k \equiv 1, 3 \pmod{4}$ and $(-1)^{k-1} = -1$ for $k \equiv 0, 2 \pmod{4}$ gives $\sigma(m) = (S_1(m) + S_3(m)) - (S_0(m) + S_2(m))$. Next, using $T(2m, 2k) = 0$ for $k > m$, the recurrence $T(2m + 2, 2k) = T(2m, 2k - 2) + k^2 T(2m, 2k)$ holds for every $k \ge 2$, while $T(2m + 2, 2) = 1 = T(2m, 2)$ takes care of $k = 1$ (since $S_0(m)$ starts at $k = 4$, writing $T(2m + 2, 2) = 0 + 1^2 T(2m, 2)$ is consistent). Summing over $1 \le k \le m + 1$ with $k \equiv r \pmod{4}$ splits into $\sum_{k \equiv r} T(2m, 2k - 2) = S_{(r-1) \bmod 4}(m)$ plus $\sum_{k \equiv r} k^2 T(2m, 2k)$, and reducing each $k^2$ modulo $8$ via $k^2 \equiv 0, 1, 4, 1 \pmod{8}$ for $r = 0, 1, 2, 3$ yields all four congruences.
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.2(3)]
+Write $E(m) = S_0(m) + S_2(m)$ and $O(m) = S_1(m) + S_3(m)$, so that $\sigma(m) = O(m) - E(m)$. At $m = 1$, $(S_0, S_1, S_2, S_3) = (0, 1, 0, 0)$, so $E(1) = 0$ and $O(1) = 1$.
+First, reducing Lemma 3.2 modulo $4$ eliminates $4 S_2(m)$ and yields the pure Fibonacci update
+
+\[
+  E(m + 1) \equiv S_3(m) + S_1(m) = O(m) \pmod{4}, \qquad O(m + 1) \equiv E(m) + O(m) \pmod{4}.
+\]
+Since $(E(1), O(1)) = (0, 1) = (F_0, F_1)$ and $(F_m, F_{m+1}) = (F_m, F_{m-1} + F_m)$, induction on $m \ge 1$ gives $E(m) \equiv F_{m-1} \pmod{4}$ and $O(m) \equiv F_m \pmod{4}$ for all $m \ge 1$. Therefore $\sigma(m) = O(m) - E(m) \equiv F_m - F_{m-1} \pmod{4}$ (whose period is the Pisano period $\pi(4) = 6$ \cite{Wal60}, with cycle $(1, 0, 1, 1, 2, 3)$ for $m \equiv 1, 2, 3, 4, 5, 0 \pmod{6}$).
+
+Second, modulo $8$, adding the congruences in Lemma 3.2 gives
+
+\[
+  E(m + 1) \equiv O(m) + 4 S_2(m) \pmod{8}, \qquad O(m + 1) \equiv E(m) + O(m) \pmod{8}.
+\]
+Notice that $4 S_2(m) \bmod 8$ depends only on the parity $s_2(m) = S_2(m) \bmod 2$, while reducing Lemma 3.2 modulo $2$ gives the closed parity transitions (using $S_3(m) \equiv O(m) - S_1(m) \pmod{2}$)
+
+\[
+  s_0(m + 1) \equiv O(m) - s_1(m), \qquad s_1(m + 1) \equiv s_0(m) + s_1(m), \qquad s_2(m + 1) \equiv s_1(m) \pmod{2},
+\]
+where $s_r(m) = S_r(m) \bmod 2$. Therefore the five-component state
+
+\[
+  \Sigma(m) = \bigl(E(m) \bmod 8,\ O(m) \bmod 8,\ s_0(m),\ s_1(m),\ s_2(m)\bigr)
+\]
+evolves autonomously and reaches an exact period-$6$ cycle from $m = 1$:
+
+\begin{itemize}[leftmargin=1.6em]
+\item $m \equiv 1 \pmod{6}$: $\Sigma = (0, 1, 0, 1, 0)$, giving $\sigma(m) \equiv 1 - 0 = 1 \pmod{8}$;
+\item $m \equiv 2 \pmod{6}$: $\Sigma = (1, 1, 0, 1, 1)$, giving $\sigma(m) \equiv 1 - 1 = 0 \pmod{8}$;
+\item $m \equiv 3 \pmod{6}$: $\Sigma = (5, 2, 0, 1, 1)$, giving $\sigma(m) \equiv 2 - 5 \equiv 5 \pmod{8}$;
+\item $m \equiv 4 \pmod{6}$: $\Sigma = (6, 7, 1, 1, 1)$, giving $\sigma(m) \equiv 7 - 6 = 1 \pmod{8}$;
+\item $m \equiv 5 \pmod{6}$: $\Sigma = (3, 5, 0, 0, 1)$, giving $\sigma(m) \equiv 5 - 3 = 2 \pmod{8}$;
+\item $m \equiv 0 \pmod{6}$: $\Sigma = (1, 0, 1, 0, 0)$, giving $\sigma(m) \equiv 0 - 1 \equiv 7 \pmod{8}$;
+\item passing from $m \equiv 0$ to $m + 1 \equiv 1 \pmod{6}$: $E' \equiv 0 + 4 \cdot 0 = 0$, $O' \equiv 1 + 0 = 1 \pmod{8}$, and $(s_0', s_1', s_2') = (0, 1, 0)$, closing the cycle of length $6$.
+\end{itemize}
+(Although the ungrouped quadruple $(S_0(m), S_1(m), S_2(m), S_3(m)) \bmod 8$ does not have period $6$ -- for instance it equals $(0, 1, 0, 0)$ at $m = 1$ and $(0, 3, 0, 6)$ at $m = 7$ -- the aggregated state $\Sigma(m)$ is strictly periodic of period $6$.) Induction on $m \ge 1$ establishes Theorem 1.2(3).
+
+\end{proof}
+
+\section{Complete Even-Index 2-Adic Valuations and Odd Parts}
+
+For each $m \ge 1$ and $w \in \mathbb{Z}$, introduce the weighted central-factorial sum
+
+\[
+  W_m(w) = \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) w^{2k-1} \in \mathbb{Z},
+\]
+so that Theorem 1.2(2) reads $a_c(2m) = (-1)^{m-1} 2^{2m-1} W_m(c m)$ for all $c \ne 0$, and $a(2m) = (-1)^{m-1} 2^{2m-1} W_m(m)$.
+
+\begin{lemma}[Two-adic structure of $W_m(w)$]
+Let $m \ge 1$ and $w \in \mathbb{Z}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item If $w \ne 0$ is even, then $W_m(w) \equiv w \pmod{w^3}$. Writing $w = 2^t u$ with $t = v_2(w) \ge 1$ and $u$ odd, we have $W_m(w) = 2^t V$ where $V$ is odd and $V \equiv u \pmod{2^{2t} u^2}$ (in particular $V \equiv u \pmod{4}$); hence $W_m(w) \ne 0$ and $v_2(W_m(w)) = v_2(w)$.
+\item If $w$ is odd, then $w W_m(w) \equiv \sigma(m) \pmod{8}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Separating the $k = 1$ term $T(2m, 2) w = w$ gives
+\[
+  W_m(w) - w = \sum_{k=2}^{m} (-1)^{k-1} T(2m, 2k) w^{2k-1} = w^3 \sum_{k=2}^{m} (-1)^{k-1} T(2m, 2k) w^{2k-4},
+\]
+since $2k - 1 = 3 + (2k - 4)$ for $k \ge 2$. Substituting $w = 2^t u$ ($t \ge 1$, $2 \nmid u$) produces $W_m(w) = 2^t V$ with $V = u(1 + 2^{2t} u^2 R)$ for an integer $R$. Thus $V \equiv u \pmod{2^{2t} u^2}$, and since $t \ge 1$ implies $4 \mid 2^{2t}$, $V \equiv u \equiv 1 \pmod{2}$, so $V$ is odd, $W_m(w) \ne 0$, and $v_2(W_m(w)) = t = v_2(w)$.
+
+(2) When $w$ is odd, $w^2 \equiv 1 \pmod{8}$, so $w^{2k} = (w^2)^k \equiv 1 \pmod{8}$ for every $k \ge 1$. Multiplying $W_m(w)$ by $w$ yields
+
+\[
+  w W_m(w) = \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) w^{2k} \equiv \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) = \sigma(m) \pmod{8}. \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.3]
+(1) Let $c \in \mathbb{Z} \setminus \{0\}$ and $m \ge 1$, and put $w = c m \ne 0$, so $a_c(2m) = (-1)^{m-1} 2^{2m-1} W_m(w)$. If $2 \mid w$, Lemma 4.1(1) gives $W_m(w) \ne 0$ and $v_2(W_m(w)) = v_2(w)$, whence $a_c(2m) \ne 0$ and $v_2(a_c(2m)) = 2m - 1 + v_2(c m)$. Suppose now $2 \nmid w$; then $m$ is odd (so $m \bmod 6 \in \{1, 3, 5\}$) and $w$ is odd. By Lemma 4.1(2) and Theorem 1.2(3),
+\[
+w W_m(w) \equiv \sigma(m) \equiv \begin{cases} 1 & \text{if } m \equiv 1 \pmod{6}, \\ 5 & \text{if } m \equiv 3 \pmod{6}, \\ 2 & \text{if } m \equiv 5 \pmod{6} \end{cases} \pmod{8}.
+\]
+Since $w$ is odd (invertible modulo $8$), if $m \equiv 5 \pmod{6}$ then $w W_m(w) \equiv 2 \pmod{8}$ forces $2 \mid W_m(w)$ and $4 \nmid W_m(w)$, so $W_m(w) \ne 0$, $v_2(W_m(w)) = 1$, and $v_2(a_c(2m)) = 2m$. If $m \equiv 1$ or $3 \pmod{6}$, then $w W_m(w)$ is odd, so $W_m(w)$ is odd (in particular nonzero), $v_2(W_m(w)) = 0$, and $v_2(a_c(2m)) = 2m - 1$.
+
+(2) Specialize (1) to $c = 1$:
+
+\begin{itemize}[leftmargin=1.6em]
+\item For $8n + 4 = 2m$ with $m = 4n + 2$ ($n \ge 0$): $m = 2(2n + 1)$ is even with $v_2(m) = 1$, so $a(8n + 4) \ne 0$ and $v_2(a(8n + 4)) = (8n + 3) + 1 = 8n + 4$.
+\item For $8n + 2 = 2m$ with $m = 4n + 1$ ($n \ge 0$): $m$ is odd, and $4n + 1 \equiv 5 \pmod{6} \iff 4n \equiv 4 \pmod{6} \iff n \equiv 1 \pmod{3}$, so $a(8n + 2) \ne 0$ and $v_2(a(8n + 2)) = 8n + 2$ if $n \equiv 1 \pmod{3}$ and $8n + 1$ otherwise, i.e., $8n + p(n)$.
+\item For $8n + 6 = 2m$ with $m = 4n + 3$ ($n \ge 0$): $m$ is odd, and $4n + 3 \equiv 5 \pmod{6} \iff 4n \equiv 2 \pmod{6} \iff n \equiv 2 \pmod{3}$, so $a(8n + 6) \ne 0$ and $v_2(a(8n + 6)) = 8n + 6$ if $n \equiv 2 \pmod{3}$ and $8n + 5$ otherwise, i.e., $8n + q(n)$.
+\item For $8n = 2m$ with $m = 4n$ ($n \ge 1$): $m$ is even with $v_2(m) = 2 + v_2(n)$, so $a(8n) \ne 0$ and $v_2(a(8n)) = (8n - 1) + 2 + v_2(n) = 8n + 1 + v_2(n)$.
+\end{itemize}
+For any even $M = 2m \ge 2$, if $4 \mid M$ then $2 \mid m$ and $2m - 1 + v_2(m) = M - 2 + v_2(M)$, whereas if $M \equiv 2 \pmod{4}$ then $m$ is odd and $m \equiv 5 \pmod{6} \iff M \equiv 10 \pmod{12}$, giving the unified formula.
+
+(3) We extract the five odd-part congruences from $a(2m) = (-1)^{m-1} 2^{2m-1} W_m(m)$:
+
+\begin{itemize}[leftmargin=1.6em]
+\item For $m = 4n + 2$: $(-1)^{m-1} = (-1)^{4n+1} = -1$, and Lemma 4.1(1) with $t = 1$, $u = 2n + 1$ gives $W_m(m) = 2 V$ with $V \equiv 2n + 1 \pmod{4}$. Thus $a(8n + 4) / 2^{8n+4} = -V \equiv -(2n + 1) \pmod{4}$.
+\item For $m = 4n$ ($n \ge 1$): $(-1)^{m-1} = (-1)^{4n-1} = -1$, and Lemma 4.1(1) gives $W_{4n}(4n) - 4n = (4n)^3 R = 4n \cdot 16 n^2 R$ for an integer $R$. Hence $a(8n) = -2^{8n-1} W_{4n}(4n) = 2^{8n+1} n (-1 - 16 n^2 R)$, so $a(8n) / (2^{8n+1} n) = -1 - 16 n^2 R \equiv -1 \pmod{16 n^2}$.
+\item For $m$ odd: $m - 1$ is even, so $(-1)^{m-1} = +1$ and $a(2m) / 2^{2m-1} = W_m(m)$. By Lemma 4.1(2) and Theorem 1.2(3), if $m \equiv 1 \pmod{6}$ then $m W_m(m) \equiv 1 \pmod{8}$; if $m \equiv 3 \pmod{6}$ then $m W_m(m) \equiv 5 \pmod{8}$; and if $m \equiv 5 \pmod{6}$ then $W_m(m) = 2 U$ with $2 m U = m W_m(m) \equiv 2 \pmod{8}$, whence $m (a(2m) / 2^{2m}) = m U \equiv 1 \pmod{4}$.
+\end{itemize}
+\end{proof}
+
+\section{The 2-Adic Riccati Equation and the Modulo-24 Odd-Index Law}
+
+\subsection{Reduction of $P_{2m+1}(z)$ to $\cos x \cosh(z \sin x)$ and Riccati 2-integrality}
+
+For every $z \in \mathbb{Z}$, set
+
+\[
+  G_z(x) = \cos x \cosh(z \sin x) \in \mathbb{Q}[[x]].
+\]
+Since $\exp(z \sin x) = \cosh(z \sin x) + \sinh(z \sin x)$, where $\cosh(z \sin x)$ is even and $\sinh(z \sin x)$ is odd, differentiating yields $D(\sinh(z \sin x)) = z \cos x \cosh(z \sin x) = z G_z(x)$. Extracting $[x^{2m}]$ and multiplying by $(2m)!$ immediately links every odd-index polynomial $P_{2m+1}(z)$ to the even-index coefficient of $G_z$:
+
+\[
+  P_{2m+1}(z) = z \cdot (2m)! [x^{2m}] G_z(x) \qquad (m \ge 0,\ z \in \mathbb{Z}).
+\]
+In particular, when $z$ is odd, $v_2(P_{2m+1}(z))$ coincides with the $2$-adic valuation of $(2m)! [x^{2m}] G_z(x)$.
+
+Since $G_z(0) = 1$, we may form $L_z(x) = \log G_z(x) = \log(1 + (G_z(x) - 1))$ and its formal derivative
+
+\[
+  u_z(x) = D L_z(x) = \frac{D G_z(x)}{G_z(x)} \in \mathbb{Q}[[x]].
+\]
+Recall that $\mathbb{Z}_{(2)} = \{q \in \mathbb{Q} : 2 \nmid \mathrm{den}(q)\}$ is a subring of $\mathbb{Q}$ containing $\mathbb{Z}$: if $q_1 = a_1/b_1$ and $q_2 = a_2/b_2$ have odd denominators, then $q_1 + q_2$, $-q_1$, and $q_1 q_2$ also have odd denominators, and dividing $q \in \mathbb{Z}_{(2)}$ by any odd positive integer keeps it in $\mathbb{Z}_{(2)}$. We also write $2 \mathbb{Z}_{(2)} = \{2 q : q \in \mathbb{Z}_{(2)}\}$ (and more generally $2^s \mathbb{Z}_{(2)} = \{2^s q : q \in \mathbb{Z}_{(2)}\}$).
+
+\begin{lemma}[Two-integrality of $\tan x$]
+For every $n \ge 0$, $[x^n] \tan x \in \mathbb{Z}_{(2)}$, and $[x^{2j}] \tan x = 0$.
+\end{lemma}
+
+\begin{proof}
+One has $\tan(0) = 0$ and $D(\tan x) = 1 + \tan^2 x$ (from $D(\sin x) \cos x - \sin x D(\cos x) = \cos^2 x + \sin^2 x = 1$). Since $\tan x$ is the product of the odd series $\sin x$ and the even series $(\cos x)^{-1}$, every even coefficient $[x^{2j}] \tan x$ vanishes. For odd $n = 2j + 1$, the differential equation gives
+\[
+  (2j + 1) [x^{2j+1}] \tan x = \delta_{j, 0} + \sum_{i=0}^{2j} ([x^i] \tan x)([x^{2j-i}] \tan x).
+\]
+By strong induction on $n$, the right-hand side lies in $\mathbb{Z}_{(2)}$, and dividing by the odd positive integer $2j + 1$ shows $[x^{2j+1}] \tan x \in \mathbb{Z}_{(2)}$.
+
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.4(1)]
+By the Leibniz and chain rules,
+\[
+  D G_z = -\sin x \cosh(z \sin x) + z \cos^2 x \sinh(z \sin x),
+\]
+so multiplying by $G_z^{-1} = (\cos x)^{-1} (\cosh(z \sin x))^{-1}$ splits $u_z$ as
+
+\[
+  u_z(x) = -\tan x + w_z(x), \qquad w_z(x) = z \cos x\,\frac{\sinh(z \sin x)}{\cosh(z \sin x)}.
+\]
+In particular, $u_z(0) = 0$, and since $G_z$ is even ($[x^{2j+1}] G_z = 0$), $L_z$ is even and $u_z$ is odd: $[x^{2j}] u_z = 0$ for every $j \ge 0$. Differentiating $w_z$ using $\cosh^2 - \sinh^2 = 1$ gives
+
+\[
+  D w_z = -z \sin x\,\frac{\sinh(z \sin x)}{\cosh(z \sin x)} + z^2 \cos^2 x \left(1 - \frac{\sinh^2(z \sin x)}{\cosh^2(z \sin x)}\right) = -(\tan x) w_z + z^2 \cos^2 x - w_z^2.
+\]
+Substituting $w_z = u_z + \tan x$ and $D(\tan x) = 1 + \tan^2 x$ yields
+
+\[
+  D u_z = -(1 + \tan^2 x) - (\tan x)(u_z + \tan x) + z^2 \cos^2 x - (u_z + \tan x)^2
+\]
+\[
+  = \bigl(z^2 \cos^2 x - 1 - 3 \tan^2 x\bigr) - 3 (\tan x) u_z - u_z^2,
+\]
+which is the Riccati equation of Theorem 1.4(1).
+
+To see that $\cos^2 x$ has $2$-integral coefficients, recall the double-angle identity $\cos(2x) = 2 \cos^2 x - 1$ (verified by differentiation): $[x^0](\cos^2 x) = 1 \in \mathbb{Z}_{(2)}$, $[x^{2m+1}](\cos^2 x) = 0 \in \mathbb{Z}_{(2)}$, and for every $m \ge 1$,
+
+\[
+  [x^{2m}](\cos^2 x) = \frac{(-1)^m 2^{2m-1}}{(2m)!}.
+\]
+By Legendre's identity $v_2(N!) + s_2(N) = N$ (proved by induction on $N$ from $v_2((N + 1)!) = v_2(N!) + v_2(N + 1)$ and $s_2(N + 1) + v_2(N + 1) = s_2(N) + 1$) together with $s_2(2m) = s_2(m) \ge 1$ for $m \ge 1$, one has $v_2((2m)!) = 2m - s_2(m) \le 2m - 1$, so $[x^{2m}](\cos^2 x) \in \mathbb{Z}_{(2)}$ for all $m \ge 1$.
+
+We now establish $[x^n] u_z \in \mathbb{Z}_{(2)}$ for all $n \ge 0$ by strong induction on $n$. If $n$ is even, $[x^n] u_z = 0 \in \mathbb{Z}_{(2)}$. If $n = 2j + 1$ is odd, extracting $[x^{2j}]$ from the Riccati equation yields
+
+\[
+  (2j + 1) [x^{2j+1}] u_z = [x^{2j}]\bigl(z^2 \cos^2 x - 1 - 3 \tan^2 x\bigr) - 3 [x^{2j}]\bigl((\tan x) u_z\bigr) - [x^{2j}](u_z^2).
+\]
+By Lemma 5.1, the $2$-integrality of $\cos^2 x$, and the induction hypothesis (every product term involves $[x^i] u_z$ with $i \le 2j < 2j + 1$), the right-hand side belongs to $\mathbb{Z}_{(2)}$. Dividing by the odd positive integer $2j + 1$ yields $[x^{2j+1}] u_z \in \mathbb{Z}_{(2)}$.
+
+\end{proof}
+
+\subsection{Dominant modes and divided-power slack of $\log G_z(x)$}
+
+Let $z \in \mathbb{Z}$ be odd, and write $z^2 = 1 + 8t$ with $t \in \mathbb{Z}$. Integrating $u_z = D L_z$ gives $[x^{2k}] L_z = \frac{1}{2k} [x^{2k-1}] u_z$ for all $k \ge 1$, while $[x^0] L_z = 0$ and $[x^{2k+1}] L_z = 0$. Combining $\cos x$ and $\cosh(z \sin x)$ into $G_z(x)$ produces systematic $2$-adic cancellation at small degrees when $z$ is odd, extinguishing every low-degree mode of $L_z$ except the two universal modes at $x^4$ and $x^6$.
+
+\begin{lemma}[Low-degree coefficients and modulo-$4$ reduction of $u_z$ and $L_z$]
+Let $z \in \mathbb{Z}$ be odd and put $t = (z^2 - 1)/8 \in \mathbb{Z}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $[x^2] L_z = 4t \in 2 \mathbb{Z}_{(2)}$.
+\item $[x^4] L_z \in 1 + 2 \mathbb{Z}_{(2)}$ (explicitly $[x^4] L_z = -\frac{1}{3} - \frac{8}{3} t - \frac{16}{3} t^2$).
+\item $2 [x^6] L_z \in 1 + 2 \mathbb{Z}_{(2)}$ (explicitly $[x^6] L_z = \frac{7}{90} + \frac{8}{5} t + \frac{352}{45} t^2 + \frac{512}{45} t^3$).
+\item $[x^8] L_z \in \mathbb{Z}_{(2)}$ (explicitly $[x^8] L_z = -\frac{17}{315} - \frac{36}{35} t - \frac{832}{105} t^2 - \frac{7936}{315} t^3 - \frac{8704}{315} t^4$).
+\item $[x^{10}] L_z \in \mathbb{Z}_{(2)}$ and $5! [x^{16}] L_z \in 2 \mathbb{Z}_{(2)}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Evaluating the Riccati equation of Theorem 1.4(1) at degrees $0, 2, 4, 6$ with $z^2 = 8t + 1$ gives
+\[
+  [x^1] u_z = 8t, \qquad [x^3] u_z = -\frac{4}{3} - \frac{32}{3} t - \frac{64}{3} t^2, \qquad [x^5] u_z = \frac{7}{15} + \frac{48}{5} t + \frac{704}{15} t^2 + \frac{1024}{15} t^3,
+\]
+\[
+  [x^7] u_z = -\frac{136}{315} - \frac{288}{35} t - \frac{6656}{105} t^2 - \frac{63488}{315} t^3 - \frac{69632}{315} t^4.
+\]
+Dividing $[x^{2k-1}] u_z$ by $2k$ for $k = 1, 2, 3, 4$ yields (1)--(4), since $-\frac{1}{3} - 1 = 2 \cdot (-\frac{2}{3}) \in 2 \mathbb{Z}_{(2)}$, $2 \cdot \frac{7}{90} - 1 = 2 \cdot (-\frac{19}{45}) \in 2 \mathbb{Z}_{(2)}$, and every coefficient of $t, t^2, t^3, t^4$ has odd denominator and the stated power of $2$ in its numerator.
+
+For (5), work modulo $4 \mathbb{Z}_{(2)}$ in $\mathbb{Z}_{(2)}$: write $q \equiv r \pmod{4 \mathbb{Z}_{(2)}}$ when $q - r \in 4 \mathbb{Z}_{(2)}$. This congruence is preserved under addition, subtraction, and multiplication, and whenever $(2j + 1) q \equiv 0 \pmod{4 \mathbb{Z}_{(2)}}$, dividing by the odd integer $2j + 1$ yields $q \equiv 0 \pmod{4 \mathbb{Z}_{(2)}}$. From the initial Taylor coefficients of $\cos^2 x$ and $\tan x$, one has
+
+\[
+  \bigl([x^{2j}] \cos^2 x\bigr)_{j=0}^{7} \equiv (1, 3, 3, 2, 3, 2, 2, 0) \pmod{4 \mathbb{Z}_{(2)}},
+\]
+\[
+  \bigl([x^{2j+1}] \tan x\bigr)_{j=0}^{6} \equiv (1, 3, 2, 3, 2, 2, 0) \pmod{4 \mathbb{Z}_{(2)}}.
+\]
+Since $z^2 = 8t + 1 \equiv 1 \pmod{4 \mathbb{Z}_{(2)}}$, iterating the Riccati equation modulo $4 \mathbb{Z}_{(2)}$ for $j = 0, 1, \dots, 7$ produces the $z$-independent residue vector
+
+\[
+  \bigl([x^{2j+1}] u_z\bigr)_{j=0}^{7} \equiv (0, 0, 1, 0, 0, 3, 0, 0) \pmod{4 \mathbb{Z}_{(2)}}.
+\]
+In particular, $[x^9] u_z = 4 w_9$ and $[x^{15}] u_z = 4 w_{15}$ with $w_9, w_{15} \in \mathbb{Z}_{(2)}$. Therefore $[x^{10}] L_z = \frac{4 w_9}{10} = \frac{2 w_9}{5} \in \mathbb{Z}_{(2)}$ and $5! [x^{16}] L_z = 120 \cdot \frac{4 w_{15}}{16} = 30 w_{15} = 2 (15 w_{15}) \in 2 \mathbb{Z}_{(2)}$.
+
+\end{proof}
+
+\begin{lemma}[Divided-power slack of $R_z(x)$ and $\exp(R_z(x))$]
+Let $z \in \mathbb{Z}$ be odd, and decompose $L_z(x) = M_4(x) + M_6(x) + R_z(x)$, where $M_4(x) = ([x^4] L_z) x^4$ and $M_6(x) = ([x^6] L_z) x^6$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For every integer $m \ge 9$, $v_2(2m) + 1 \le v_2(\lfloor 2m/3 \rfloor!)$.
+\item For every integer $k \ge 1$, $\lfloor k/3 \rfloor! [x^k] R_z \in 2 \mathbb{Z}_{(2)}$.
+\item One has $[x^0] \exp(R_z) = 1$, and for every integer $k \ge 1$, $\lfloor k/3 \rfloor! [x^k] \exp(R_z) \in 2 \mathbb{Z}_{(2)}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Let $m \ge 9$, and put $s = v_2(2m) \ge 1$ and $d = \lfloor 2m/3 \rfloor \ge 6$. Then $2^s \mid 2m$, so $2^s \le 2m$, and $v_2(a!) \le v_2(b!)$ whenever $a \le b$. If $s \le 3$, then $v_2(d!) \ge v_2(6!) = 4 \ge s + 1$. If $s = 4$, then $16 \mid 2m$ and $2m \ge 18$ force $2m \ge 32$, so $d \ge 10$ and $v_2(d!) \ge v_2(10!) = 8 \ge 5 = s + 1$. If $s \ge 5$, then $2^{s-2} \ge 8$ and $2m \ge 2^s = 4 \cdot 2^{s-2}$ imply $d = \lfloor 2m/3 \rfloor \ge 2^{s-2}$; since $v_2((2^k)!) = 2^k - 1$ and $2^{s-2} - 1 \ge s + 1$ for all $s \ge 5$ (by induction on $k = s - 2 \ge 3$), we obtain $v_2(d!) \ge v_2((2^{s-2})!) = 2^{s-2} - 1 \ge s + 1$.
+(2) For odd $k$ and for $k \in \{4, 6\}$, $[x^k] R_z = 0 \in 2 \mathbb{Z}_{(2)}$. For even $k = 2m$ with $m \notin \{0, 2, 3\}$, whenever $v_2(2m) + 1 \le v_2(\lfloor 2m/3 \rfloor!)$, setting $F = \lfloor 2m/3 \rfloor!$ gives $F / (2m) \in 2 \mathbb{Z}_{(2)}$, and multiplying by $[x^{2m-1}] u_z \in \mathbb{Z}_{(2)}$ (Theorem 1.4(1)) gives $F [x^{2m}] L_z \in 2 \mathbb{Z}_{(2)}$. By part (1) this settles all $m \ge 9$, and it also settles $m = 6$ ($v_2(12) + 1 = 3 = v_2(4!)$) and $m = 7$ ($v_2(14) + 1 = 2 < 3 = v_2(4!)$). The remaining four indices $m \in \{1, 4, 5, 8\}$ follow from Lemma 5.2: at $m = 1$, $0! [x^2] L_z = 4t \in 2 \mathbb{Z}_{(2)}$; at $m = 4$, $2! [x^8] L_z = 2 [x^8] L_z \in 2 \mathbb{Z}_{(2)}$; at $m = 5$, $3! [x^{10}] L_z = 6 [x^{10}] L_z \in 2 \mathbb{Z}_{(2)}$; and at $m = 8$, $5! [x^{16}] L_z \in 2 \mathbb{Z}_{(2)}$.
+
+(3) Call $f \in \mathbb{Q}[[x]]$ \emph{strongly slack} if $f(0) = 1$ and $\lfloor k/3 \rfloor! [x^k] f \in 2 \mathbb{Z}_{(2)}$ for all $k \ge 1$. Strongly slack series are closed under multiplication: if $f$ and $g$ are strongly slack, then $(fg)(0) = 1$, and for any $k \ge 1$ and $0 \le i \le k$, setting $a = \lfloor i/3 \rfloor$ and $b = \lfloor (k - i)/3 \rfloor$ gives $a + b \le \lfloor k/3 \rfloor$, so $a! b! \mid (a + b)! \mid \lfloor k/3 \rfloor!$ with integer quotient $M_i$, and in the factorization
+
+\[
+  \lfloor k/3 \rfloor! ([x^i] f)([x^{k-i}] g) = M_i \bigl(a! [x^i] f\bigr) \bigl(b! [x^{k-i}] g\bigr)
+\]
+at least one of $i$ and $k - i$ is positive, placing every summand in $2 \mathbb{Z}_{(2)}$. Next, for any monomial $c x^j$ ($j \ge 1$) with $d! c = 2 q$ ($d = \lfloor j/3 \rfloor$, $q \in \mathbb{Z}_{(2)}$), the series $\exp(c x^j) = \sum_{r \ge 0} \frac{c^r}{r!} x^{r j}$ is strongly slack: its constant term is $1$, and for every $r \ge 1$ we separate two cases. When $d = 0$ (i.e., $1 \le j \le 2$), we have $c = 2q$ and Legendre's theorem gives $v_2(r!) = r - s_2(r) \le r - 1$ (as $s_2(r) \ge 1$), so $2^{r-1}/r! \in \mathbb{Z}_{(2)}$ and $\lfloor r j / 3 \rfloor! \cdot \frac{c^r}{r!} = 2 \cdot \lfloor r j / 3 \rfloor! \cdot \frac{2^{r-1}}{r!} \cdot q^r \in 2 \mathbb{Z}_{(2)}$. When $d \ge 1$, the bound $r d \le \lfloor r j / 3 \rfloor$ gives
+
+\[
+  \lfloor r j / 3 \rfloor! \cdot \frac{c^r}{r!} = \frac{\lfloor r j / 3 \rfloor!}{(r d)!} \cdot \frac{(r d)!}{(d!)^r r!} \cdot 2^r q^r \in 2 \mathbb{Z}_{(2)},
+\]
+since $(d!)^r r! \mid (r d)!$ for all $d \ge 1$ and $r \ge 0$ (trivial for $r = 0$, and proved from $r$ to $r + 1$ via $((r + 1) d)! = (r + 1) d \cdot \binom{(r + 1) d - 1}{r d} (r d)! (d - 1)! = \binom{(r + 1) d - 1}{r d} \cdot (r + 1) d! \cdot (r d)!$) and $2^r = 2 \cdot 2^{r-1}$. Finally, for any $N \ge 1$, truncating $R_z$ to $R_z^{(N)} = \sum_{j=1}^{N} ([x^j] R_z) x^j$ leaves $[x^N] \exp(R_z)$ unchanged, and $\exp(R_z^{(N)}) = \prod_{j=1}^{N} \exp(([x^j] R_z) x^j)$ is a finite product of strongly slack series by (2), whence $\lfloor N/3 \rfloor! [x^N] \exp(R_z) \in 2 \mathbb{Z}_{(2)}$.
+
+\end{proof}
+
+\subsection{Proof of the complete modulo-24 odd-index law and parity dichotomy}
+
+\begin{lemma}[Core modulo-$2$ evaluation of $\exp(M_4 + M_6)$]
+For every integer $m \ge 0$, define the integer sum
+\[
+  C(m) = \sum_{\substack{a, b \ge 0 \\ 2a + 3b = m}} \frac{\lfloor 2m/3 \rfloor!}{a!\,2^b b!} \in \mathbb{N}.
+\]
+Then $C(m)$ is odd if and only if $(2m + 1) \bmod 24 \in \mathcal{R}_{24} = \{1, 5, 7, 9, 11, 13, 19, 21\}$.
+
+\end{lemma}
+
+\begin{proof}
+Fix $a, b \ge 0$ with $2a + 3b = m$, and write $D = \lfloor 2m/3 \rfloor = 2b + \lfloor 4a/3 \rfloor$ and $s = a + 2b \le D$. By induction on $b$, $2^b b! \mid (2b)!$ and the quotient $(2b)!/(2^b b!)$ is odd. Therefore
+\[
+  T(a, b) = \frac{D!}{a!\,2^b b!} = \frac{D!}{s!} \cdot \binom{s}{a} \cdot \frac{(2b)!}{2^b b!} \in \mathbb{N},
+\]
+and its parity is identical to that of $\frac{D!}{s!} \binom{a + 2b}{a}$.
+
+Look at the gap $D - s = \lfloor 4a/3 \rfloor - a = \lfloor a/3 \rfloor$:
+
+\begin{itemize}[leftmargin=1.6em]
+\item If $a \ge 6$, then $D - s = \lfloor a/3 \rfloor \ge 2$, so $(s + 2)(s + 1) \mid (D!/s!)$; since the product of two consecutive integers is even, $T(a, b)$ is even.
+\item If $a \in \{3, 5\}$, then $D - s = 1$, so $D!/s! = s + 1 = a + 2b + 1$ is \emph{even} (as $a$ is odd), so $T(a, b)$ is again even.
+\end{itemize}
+Thus \emph{only} $a \in \{0, 1, 2, 4\}$ can ever produce an odd summand $T(a, b)$. Let us compute $T(a, b) \bmod 2$ for each of these four values of $a$ (subject to $m \ge 2a$ and $3 \mid (m - 2a)$, with $b = (m - 2a)/3$):
+
+\begin{itemize}[leftmargin=1.6em]
+\item $a = 0$ (requires $m \equiv 0 \pmod{3}$, i.e., $m = 3k$, $b = k$): $D = s = 2k$, $\binom{2k}{0} = 1$, so $T(0, b) \equiv 1 \pmod{2}$ always (for all $m \equiv 0, 3, 6, 9 \pmod{12}$).
+\item $a = 1$ (requires $m \equiv 2 \pmod{3}$, i.e., $m = 3k + 2$, $b = k$): $D = s = 2k + 1$, $\binom{2k + 1}{1} = 2k + 1$, so $T(1, b) \equiv 1 \pmod{2}$ always (for all $m \equiv 2, 5, 8, 11 \pmod{12}$).
+\item $a = 2$ (requires $m \ge 4$ and $m \equiv 1 \pmod{3}$, i.e., $m = 3k + 4$, $b = k$): $D = s = 2k + 2$, $\binom{2k + 2}{2} = (k + 1)(2k + 1) \equiv k + 1 \pmod{2}$, which is odd if and only if $k$ is even, i.e., $m \equiv 4 \pmod{6}$, i.e., $m \equiv 4$ or $10 \pmod{12}$ (note this holds automatically at $m = 1$ too, where $m < 4$ gives no $a = 2$ summand and $1 \not\equiv 4, 10 \pmod{12}$).
+\item $a = 4$ (requires $m \ge 8$ and $m \equiv 2 \pmod{3}$, i.e., $m = 3k + 8$, $b = k$): $D = 2k + 5$ and $s = 2k + 4$, so $D!/s! = 2k + 5$ is odd, while $\binom{2k + 4}{4} = \frac{(k + 2)(k + 1)(2k + 3)(2k + 1)}{6}$ is odd if and only if $v_2((k + 2)(k + 1)) = 1$, i.e., $k \equiv 0$ or $1 \pmod{4}$, which translates to $m = 3k + 8 \equiv 8$ or $11 \pmod{12}$ (and every $m \ge 0$ with $m \equiv 8$ or $11 \pmod{12}$ automatically satisfies $m \ge 8$).
+\end{itemize}
+Adding the four contributions modulo $2$ across all twelve residue classes of $m \bmod 12$ (corresponding to $n = 2m + 1 \bmod 24$):
+
+\begin{itemize}[leftmargin=1.6em]
+\item $m \equiv 0, 3, 6, 9 \pmod{12}$ ($n \equiv 1, 7, 13, 19 \pmod{24}$): solely $a = 0$ contributes $1$, so $C(m) \equiv 1 \pmod{2}$.
+\item $m \equiv 1, 7 \pmod{12}$ ($n \equiv 3, 15 \pmod{24}$): neither $a = 2$ nor any other $a$ contributes, so $C(m) \equiv 0 \pmod{2}$.
+\item $m \equiv 4, 10 \pmod{12}$ ($n \equiv 9, 21 \pmod{24}$): solely $a = 2$ contributes $1$, so $C(m) \equiv 1 \pmod{2}$.
+\item $m \equiv 2, 5 \pmod{12}$ ($n \equiv 5, 11 \pmod{24}$): $a = 1$ contributes $1$ and $a = 4$ contributes $0$, so $C(m) \equiv 1 \pmod{2}$.
+\item $m \equiv 8, 11 \pmod{12}$ ($n \equiv 17, 23 \pmod{24}$): $a = 1$ contributes $1$ \emph{and} $a = 4$ contributes $1$, canceling to $1 + 1 \equiv 0 \pmod{2}$.
+\end{itemize}
+Hence $C(m) \equiv 1 \pmod{2}$ if and only if $(2m + 1) \bmod 24 \in \{1, 5, 7, 9, 11, 13, 19, 21\} = \mathcal{R}_{24}$.
+
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.4(2)--(4)]
+(2) Let $z \in \mathbb{Z}$ be odd and $n = 2m + 1$ ($m \ge 0$), so $e = e(n) = v_2((2m)!) - v_2(\lfloor 2m/3 \rfloor!)$. By the exponential addition law,
+\[
+  G_z = \exp(L_z) = \bigl(\exp(M_4) \exp(M_6)\bigr) \exp(R_z).
+\]
+Write $K_z = \exp(M_4) \exp(M_6)$. For every $l \ge 0$, using $[x^4] L_z = u_4 \equiv 1 \pmod{2 \mathbb{Z}_{(2)}}$ and $[x^6] L_z = \frac{1}{2} u_6$ with $u_6 \equiv 1 \pmod{2 \mathbb{Z}_{(2)}}$ (Lemma 5.2(1)), we have $u_4^a \equiv 1$ and $u_6^b \equiv 1 \pmod{2 \mathbb{Z}_{(2)}}$, so for even $l = 2r$,
+
+\[
+  \lfloor 2r/3 \rfloor! [x^{2r}] K_z = \sum_{\substack{a, b \ge 0 \\ 2a + 3b = r}} \frac{\lfloor 2r/3 \rfloor!}{a!\,2^b b!}\,u_4^a u_6^b \equiv C(r) \pmod{2 \mathbb{Z}_{(2)}},
+\]
+while $[x^l] K_z = 0$ for odd $l$. In particular $\lfloor l/3 \rfloor! [x^l] K_z \in \mathbb{Z}_{(2)}$ for all $l \ge 0$. Now expand
+
+\begin{align*}
+  \lfloor 2m/3 \rfloor! [x^{2m}] G_z
+  &= \lfloor 2m/3 \rfloor! [x^{2m}] K_z \\
+  &\quad + \sum_{l=0}^{2m-1} \frac{\lfloor 2m/3 \rfloor!}{\lfloor l/3 \rfloor! \lfloor (2m - l)/3 \rfloor!}
+    \bigl(\lfloor l/3 \rfloor! [x^l] K_z\bigr) \bigl(\lfloor (2m - l)/3 \rfloor! [x^{2m-l}] \exp(R_z)\bigr).
+\end{align*}
+By Lemma 5.3(2), every term with $l < 2m$ has $2m - l \ge 1$ and therefore belongs to $2 \mathbb{Z}_{(2)}$. Consequently,
+
+\[
+  \lfloor 2m/3 \rfloor! [x^{2m}] G_z \equiv C(m) \pmod{2 \mathbb{Z}_{(2)}}.
+\]
+Write $(2m)! = 2^{v_2((2m)!)} U_1$ and $\lfloor 2m/3 \rfloor! = 2^{v_2(\lfloor 2m/3 \rfloor!)} U_2$ with $U_1, U_2$ odd positive integers; since $\lfloor 2m/3 \rfloor \le 2m$, we have $v_2(\lfloor 2m/3 \rfloor!) \le v_2((2m)!)$ and $(2m)! / \lfloor 2m/3 \rfloor! = 2^e (U_1 / U_2)$ where $U_1 / U_2$ is a $2$-adic unit. Multiplying $P_{2m+1}(z) = z \cdot (2m)! [x^{2m}] G_z$ gives
+
+\[
+  \frac{P_{2m+1}(z)}{2^e} = z \cdot \frac{U_1}{U_2} \cdot \bigl(\lfloor 2m/3 \rfloor! [x^{2m}] G_z\bigr) \in \mathbb{Z}_{(2)},
+\]
+and since $P_{2m+1}(z) \in \mathbb{Z}$, it follows that $2^e \mid P_{2m+1}(z)$ and that the integer $P_{2m+1}(z) / 2^e$ has the \emph{same parity} as $C(m)$ (because $z$, $U_1$, and $U_2$ are all odd). By Lemma 5.4, $P_{2m+1}(z) / 2^e$ is odd if and only if $n \bmod 24 \in \mathcal{R}_{24}$: when $n \bmod 24 \in \mathcal{R}_{24}$, $P_{2m+1}(z)$ is $2^e$ times an odd integer, hence $P_{2m+1}(z) \ne 0$ and $v_2(P_{2m+1}(z)) = e$; when $n \bmod 24 \notin \mathcal{R}_{24}$, $P_{2m+1}(z) / 2^e$ is even, so $2^{e+1} \mid P_{2m+1}(z)$ (and either $P_{2m+1}(z) = 0$ or $v_2(P_{2m+1}(z)) \ge e + 1 > e$). This proves (2).
+
+(3) Take $z = 1$ in (2) to obtain the complete statement for $\mathrm{A002017}(n) = P_n(1)$. Take $z = n$ (odd) in (2): by Theorem 1.1(2), $P_n(n) = n a(n)$ with $n$ odd, so $2^k \mid P_n(n) \iff 2^k \mid a(n)$, $P_n(n) \ne 0 \iff a(n) \ne 0$, and $v_2(P_n(n)) = v_2(a(n))$ when nonzero, giving the complete statement for $a(n)$. For $n = 6q + 1$ ($q \ge 0$), $(6q + 1) \bmod 24 \in \{1, 7, 13, 19\} \subset \mathcal{R}_{24}$, so $a(6q + 1) \ne 0$ and $v_2(a(6q + 1)) = v_2((6q)!) - v_2((2q)!)$. Applying Legendre's formula $v_2((6q)!) + s_2(6q) = 6q$ and $v_2((2q)!) + s_2(2q) = 2q$ together with $s_2(2k) = s_2(k)$ gives $v_2(a(6q + 1)) + s_2(3q) = 4q + s_2(q)$.
+
+(4) For even $n \ge 2$, Theorem 1.3(2) yields $v_2(a(n)) \ge n - 1$ (since $v_2(n) \ge 2$ when $4 \mid n$), with equality for $n \equiv 2, 6 \pmod{12}$. For odd $n \ge 1$ with $a(n) \ne 0$, $2^{e(n)} \mid a(n)$ implies $v_2(a(n)) \ge e(n) = (n - 1 - s_2(n - 1)) - (\lfloor (n - 1)/3 \rfloor - s_2(\lfloor (n - 1)/3 \rfloor)) \ge (n - 1) - \lfloor (n - 1)/3 \rfloor - s_2(n - 1)$, whence $3 v_2(a(n)) + 3 s_2(n - 1) \ge 2(n - 1)$. Conversely, for $n \bmod 24 \in \mathcal{R}_{24}$, $a(n) \ne 0$ and $v_2(a(n)) = e(n) \le (n - 1) - \lfloor (n - 1)/3 \rfloor + s_2(\lfloor (n - 1)/3 \rfloor)$, and since $3 \lfloor (n - 1)/3 \rfloor \ge n - 3$ (when $3 \mid (n - 1)$ this holds directly, and when $n - 1 \equiv 2 \pmod{3}$ we have $n - 1 = 2m \ge 2$ with $s_2(2m) \ge 1$, giving $3 e(n) = 3(2m - s_2(2m) - \frac{2m - 2}{3} + s_2(\lfloor 2m/3 \rfloor)) = 2(n - 1) + 2 - 3 s_2(2m) + 3 s_2(\lfloor (n - 1)/3 \rfloor) < 2(n - 1) + 3 s_2(\lfloor (n - 1)/3 \rfloor)$). Thus $3 v_2(a(n)) \le 2(n - 1) + 3 s_2(\lfloor (n - 1)/3 \rfloor)$ holds for every $n$ with $n \bmod 24 \in \mathcal{R}_{24}$.
+
+\end{proof}
+
+\section{Composite Modulo-$n^4$ and Odd-Prime-Power Wieferich Supercongruences}
+
+\subsection{Odd trigonometric-power identities and the integer Bell values $S(k, n)$}
+
+By Theorem 1.1(2) and Lemma 2.1, for every $n \ge 1$,
+
+\[
+  a(n) = \sum_{k=1}^{n} S(k, n) n^{k-1}, \qquad S(k, n) = \frac{n!}{k!} [x^n]\bigl((\sin x)^k\bigr) \in \mathbb{Z},
+\]
+and by parity of $(\sin x)^k$, $S(k, 2m + 1) = 0$ whenever $k$ is even. Hence for every odd $n = 2m + 1$ ($m \ge 0$), the even summands $k = 2$ and $k = 4$ \emph{vanish identically}, and
+
+\begin{align*}
+  a(2m + 1) &= S(1, 2m + 1) + S(3, 2m + 1)(2m + 1)^2 \\
+  &\quad + S(5, 2m + 1)(2m + 1)^4 + \sum_{k=6}^{2m+1} S(k, 2m + 1)(2m + 1)^{k-1}.
+\end{align*}
+Notice that the tail $\sum_{k=6}^{2m+1}$ starts at $k = 7$ (since $S(6, 2m + 1) = 0$), which already carries $(2m + 1)^6$, while $k = 5$ carries $(2m + 1)^4$. Because $S(k, 2m + 1)$ is an \emph{integer} for every $k \ge 5$, reducing modulo $(2m + 1)^4$ retains only $k = 1$ and $k = 3$ with \emph{zero} denominators whatsoever, and pushing one power of $p$ further to $p^{4r+1}$ at $n = p^r$ ($p \ge 7$ or $p = 3$) requires analyzing only $S(5, p^r) \bmod p$.
+
+\begin{lemma}[Exact closed forms for $S(1, 2m + 1)$, $S(3, 2m + 1)$, and $S(5, 2m + 1)$]
+For every integer $m \ge 0$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $S(1, 2m + 1) = (-1)^m$.
+\item $S(3, 2m + 1) = -(-1)^m \frac{3^{2m} - 1}{8} \in \mathbb{Z}$ (with $8 \mid (3^{2m} - 1)$), cf. \cite[eq. (4)]{Bala26b}.
+\item $1920\,S(5, 2m + 1) = (-1)^m (5^{2m+1} - 5 \cdot 3^{2m+1} + 10)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part (1) is immediate from $S(1, 2m + 1) = (2m + 1)! [x^{2m+1}] \sin x = (-1)^m$. For parts (2) and (3), verify in $\mathbb{Q}[[x]]$ the classical Chebyshev multiple-angle identities
+\[
+  4 (\sin x)^3 = 3 \sin x - \sin(3x), \qquad 16 (\sin x)^5 = 10 \sin x - 5 \sin(3x) + \sin(5x)
+\]
+(using $\sin(3x) = 3 \sin x - 4 \sin^3 x$ and $\sin(5x) = 16 \sin^5 x - 20 \sin^3 x + 5 \sin x$, each checked in $\mathbb{Q}[[x]]$ from the addition formulas $\sin(A + B) = \sin A \cos B + \cos A \sin B$ and $\cos(A + B) = \cos A \cos B - \sin A \sin B$ together with $\cos^2 x = 1 - \sin^2 x$). Extracting $(2m + 1)! [x^{2m+1}]$ and using $(2m + 1)! [x^{2m+1}] \sin(c x) = (-1)^m c^{2m+1}$ gives
+
+\[
+  24\,S(3, 2m + 1) = 4 \cdot (2m + 1)! [x^{2m+1}]\bigl((\sin x)^3\bigr) = (-1)^m (3 - 3^{2m+1}) = -3 (-1)^m (3^{2m} - 1),
+\]
+so $8 S(3, 2m + 1) = -(-1)^m (3^{2m} - 1)$, and since $3^{2m} = 9^m \equiv 1 \pmod{8}$, dividing by $8$ gives (2). Likewise, since $16 \cdot 5! = 1920$,
+
+\[
+  1920\,S(5, 2m + 1) = 16 \cdot (2m + 1)! [x^{2m+1}]\bigl((\sin x)^5\bigr) = (-1)^m \bigl(10 - 5 \cdot 3^{2m+1} + 5^{2m+1}\bigr),
+\]
+giving (3).
+
+\end{proof}
+
+\subsection{Lifting-the-exponent lemma for $3^{p^r - 1} - 1$ and proof of Theorem 1.5}
+
+\begin{lemma}[Sharp $p$-adic invariance of $3^{p^r - 1} - 1$]
+Let $p \ge 5$ be a prime and $r \ge 1$. Then $3^{p-1} \ne 1$, $3^{p^r - 1} \ne 1$, and
+\[
+  v_p\bigl(3^{p^r - 1} - 1\bigr) = v_p\bigl(3^{p-1} - 1\bigr) \ge 1.
+\]
+\end{lemma}
+
+\begin{proof}
+Write $p^r - 1 = (p - 1) N$ with $N = \sum_{j=0}^{r-1} p^j$. By Fermat's little theorem (since $p \nmid 3$), $p \mid (3^{p-1} - 1)$, so $3^{p-1} = 1 + y$ with $y > 0$ and $p \mid y$. Expanding
+\[
+  \frac{3^{p^r - 1} - 1}{3^{p-1} - 1} = \sum_{i=0}^{N-1} (1 + y)^i \equiv \sum_{i=0}^{N-1} 1 = N = 1 + p + \dots + p^{r-1} \equiv 1 \pmod{p}
+\]
+shows that $p \nmid \frac{3^{p^r - 1} - 1}{3^{p-1} - 1}$. Therefore $v_p(3^{p^r - 1} - 1) = v_p(3^{p-1} - 1) \ge 1$. (Note the contrast with standard lifting-the-exponent: $v_p(3^{p^{r-1}(p-1)} - 1) = v_p(3^{p-1} - 1) + r - 1$ grows with $r$, whereas in $3^{p^r - 1} - 1$ the exponent $p^r - 1 = (p - 1)(1 + p + \dots + p^{r-1})$ has $N$ coprime to $p$, so $v_p(3^{p^r - 1} - 1)$ is \emph{independent of $r$} and equals $v_p(3^{p-1} - 1)$ for every $r \ge 1$.)
+
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.5]
+(1) Fix $m \ge 0$ and put $n = 2m + 1$. Since $S(2, n) = S(4, n) = 0$ and $S(k, n) \in \mathbb{Z}$ for all $k$, substituting Lemma 6.1(1)--(2) yields
+\[
+  a(n) - (-1)^m \left(1 - n^2\,\frac{3^{2m} - 1}{8}\right) = \sum_{k=5}^{n} S(k, n) n^{k-1} = n^4 \sum_{k=5}^{n} S(k, n) n^{k-5} \equiv 0 \pmod{n^4}.
+\]
+Reducing modulo $n^2$ immediately gives $a(2m + 1) \equiv (-1)^m \pmod{(2m + 1)^2}$.
+
+(2) Let $p \ge 7$ be prime and $r \ge 1$, and write $q = p^r = 2m + 1$, $\varepsilon = (-1)^m = (-1)^{(q-1)/2}$. Separating the $k = 5$ term in the tail above (using $S(6, q) = 0$) gives
+
+\[
+  a(q) - \varepsilon \left(1 - p^{2r}\,\frac{3^{q-1} - 1}{8}\right) = S(5, q)\,p^{4r} + \sum_{k=7}^{q} S(k, q)\,p^{r(k-1)}.
+\]
+Every summand with $k \ge 7$ has $r(k - 1) \ge 6r \ge 4r + 2 > 4r + 1$. For $k = 5$, repeated application of Fermat's little theorem $b^p \equiv b \pmod{p}$ gives $b^{p^r} \equiv b \pmod{p}$ for every $b \in \mathbb{Z}$, so by Lemma 6.1(3),
+
+\[
+  1920\,S(5, q) = \varepsilon \bigl(5^q - 5 \cdot 3^q + 10\bigr) \equiv \varepsilon (5 - 5 \cdot 3 + 10) = 0 \pmod{p}.
+\]
+Since $1920 = 2^7 \cdot 3 \cdot 5$ is coprime to every prime $p \ge 7$, it follows that $p \mid S(5, q)$, so $p^{4r+1} \mid S(5, q) p^{4r}$. This proves $a(q) \equiv \varepsilon (1 - p^{2r} (3^{q-1} - 1)/8) \pmod{p^{4r+1}}$.
+
+Setting $w = (3^{q-1} - 1)/8 \in \mathbb{Z}$, since $\gcd(8, p) = 1$, Lemma 6.2 gives $w \ne 0$ and $v_p(w) = v_p(3^{q-1} - 1) = v_p(3^{p-1} - 1) \ge 1$. For any $0 \le s \le 2r + 1$, we have $2r + s \le 4r + 1$, so reducing the modulo-$p^{4r+1}$ congruence modulo $p^{2r+s}$ gives
+
+\[
+  a(q) - \varepsilon \equiv -\varepsilon p^{2r} w \pmod{p^{2r+s}},
+\]
+whence $p^{2r+s} \mid (a(q) - \varepsilon) \iff p^s \mid w \iff s \le v_p(w) = v_p(3^{p-1} - 1) \iff 3^{p-1} \equiv 1 \pmod{p^s}$. Taking $s = 1$ recovers $a(q) \equiv \varepsilon \pmod{p^{2r+1}}$ \cite[Proposition 2]{Bala26b}, and taking $s = 2$ gives the base-3 Wieferich equivalence $a(q) \equiv \varepsilon \pmod{p^{2r+2}} \iff 3^{p-1} \equiv 1 \pmod{p^2}$ \cite{Wie09}. Finally, whenever $t = v_p(3^{p-1} - 1) \le 2r$, the strict inequality $v_p(-\varepsilon p^{2r} w) = 2r + t < 4r + 1$ ensures by the non-Archimedean triangle inequality that $a(q) - \varepsilon \ne 0$ and $v_p(a(q) - \varepsilon) = 2r + t$. (Note that the hypothesis $v_p(3^{p-1} - 1) \le 2r$ holds unconditionally for every $r \ge 1$ whenever $v_p(3^{p-1} - 1) \le 2$, while if a prime $p \ge 7$ has $v_p(3^{p-1} - 1) \ge 3$, it still holds for all $r \ge \lceil v_p(3^{p-1} - 1)/2 \rceil$, and the equivalence for $s \le 2r + 1$ already implies $a(p^r) \equiv \varepsilon \pmod{p^{4r+1}}$ when $v_p(3^{p-1} - 1) \ge 2r + 1$.)
+
+(3) Take $p = 11 \ge 7$ in (2). Since $11 \equiv 3 \pmod{4}$, $(11^r - 1)/2 \equiv r \pmod{2}$, so $\varepsilon = (-1)^r$. Direct arithmetic gives $3^{10} - 1 = 59048 = 11^2 \cdot 488$ with $11 \nmid 488$, so $v_{11}(3^{10} - 1) = 2 \le 2r$ for every $r \ge 1$. Hence $a(11^r) \ne (-1)^r$, $v_{11}(a(11^r) - (-1)^r) = 2r + 2$, and $a(11^r) \equiv (-1)^r \pmod{11^{2r+2}}$.
+
+(4) For $p = 5$ and $r \ge 1$, put $q = 5^r$; since $5^r \equiv 1 \pmod{4}$, $\varepsilon = 1$. Part (1) directly gives $a(5^r) \equiv 1 - 5^{2r} (3^{5^r - 1} - 1)/8 \pmod{5^{4r}}$. (Here $1920 S(5, 5) = 3125 - 1215 + 10 = 1920$, so $S(5, 5) = 1 \not\equiv 0 \pmod{5}$, showing that the modulus $5^{4r}$ is exact.) By Lemma 6.2, $v_5((3^{5^r - 1} - 1)/8) = v_5(3^4 - 1) = v_5(80) = 1$, and since $2r + 1 < 4r$ for all $r \ge 1$, we obtain $a(5^r) \ne 1$, $v_5(a(5^r) - 1) = 2r + 1$, and $a(5^r) \equiv 1 \pmod{5^{2r+1}}$.
+
+(5) For $p = 3$ and $r \ge 1$, put $q = 3^r$; since $3 \equiv 3 \pmod{4}$, $\varepsilon = (-1)^r$. In the tail $S(5, q) \cdot 3^{4r} + \sum_{k=7}^{q} S(k, q) \cdot 3^{r(k-1)}$, every $k \ge 7$ contributes a multiple of $3^{6r}$ (hence of $3^{4r+1}$), while for $k = 5$ Lemma 6.1(3) gives
+
+\[
+  1920\,S(5, 3^r) = (-1)^r \bigl(5^{3^r} - 5 \cdot 3^{3^r} + 10\bigr).
+\]
+Since $3^r \ge 3$, $9 \mid 3^{3^r}$. Moreover $5 \equiv -1 \pmod{3}$ and $3^r$ is odd, so $5^{3^r} + 1 = (5 + 1) \sum_{j=0}^{3^r - 1} (-5)^j$, where $3 \mid 6$ and $\sum_{j=0}^{3^r - 1} (-5)^j \equiv \sum_{j=0}^{3^r - 1} 1 = 3^r \equiv 0 \pmod{3}$, giving $5^{3^r} \equiv -1 \pmod{9}$. Hence $5^{3^r} - 5 \cdot 3^{3^r} + 10 \equiv -1 - 0 + 10 = 9 \equiv 0 \pmod{9}$. Since $v_3(1920) = 1$ ($1920 = 3 \cdot 640$ with $3 \nmid 640$), dividing by $3$ yields $640 S(5, 3^r) \equiv 0 \pmod{3}$ and hence $3 \mid S(5, 3^r)$, so $3^{4r+1} \mid S(5, 3^r) \cdot 3^{4r}$. This establishes $a(3^r) \equiv (-1)^r (1 - 3^{2r} (3^{3^r - 1} - 1)/8) \pmod{3^{4r+1}}$. Because $3^r - 1 \ge 2$, $3 \nmid (3^{3^r - 1} - 1)$, so $v_3((3^{3^r - 1} - 1)/8) = 0$; since $2r < 4r + 1$, it follows that $a(3^r) \ne (-1)^r$, $v_3(a(3^r) - (-1)^r) = 2r$, and $a(3^r) \equiv (-1)^r \pmod{3^{2r}}$. (Combining (2), (4), and (5) gives all three clauses of \texttt{bala\us{}prime\us{}pow\us{}supercongruences} for every $r \ge 1$.)
+
+(6) For $m \ge 1$, Theorem 1.2(2) gives $a(2m) = (-1)^{m-1} 2^{2m-1} m \sum_{k=1}^{m} (-1)^{k-1} T(2m, 2k) m^{2k-2}$, and $2m - 1 \ge 1$ supplies a factor of $2$, so $2m \mid a(2m)$. Now let $p \ge 3$ be an odd prime and consider $a(p + 1) = \sum_{k=1}^{p+1} S(k, p + 1)(p + 1)^{k-1}$. Since $p + 1$ is even, $S(k, p + 1) = 0$ for every odd $k$, and since $(p + 1)^{k-1} \equiv 1 \pmod{p}$, we have
+
+\[
+  a(p + 1) \equiv \sum_{k=1}^{p+1} S(k, p + 1) = P_{p+1}(1) \pmod{p}.
+\]
+Recall from Theorem 1.1(1) that $P_{p+1}(1) = \sum_{j=0}^{(p-1)/2} (-1)^j \binom{p}{2j} P_{p-2j}(1)$ (since $p$ is odd, $\lfloor p/2 \rfloor = (p - 1)/2$). For every $1 \le j \le (p - 1)/2$, one has $1 \le 2j \le p - 1$, so $p \mid \binom{p}{2j}$, leaving solely the $j = 0$ term: $P_{p+1}(1) \equiv P_p(1) \pmod{p}$. Finally, expand $P_p(1) = \sum_{k=1}^{p} S(k, p)$:
+
+\begin{itemize}[leftmargin=1.6em]
+\item For $k = 1$: $S(1, p) = (-1)^{(p-1)/2}$ by Lemma 6.1(1).
+\item For $2 \le k \le p - 1$: write $k! S(k, p) = p! [x^p]((\sin x)^k)$. Since $\sin x = \sum_{i \ge 0} (-1)^i x^{2i+1}/(2i + 1)!$, expanding $(\sin x)^k$ sums $p! / \prod_{r=1}^{k} (2i_r + 1)! (-1)^{i_1 + \dots + i_k}$ over compositions $(2i_1 + 1) + \dots + (2i_k + 1) = p$. Because $k \ge 2$, every part satisfies $2i_r + 1 \le p - 1 < p$, so the multinomial coefficient $p! / \prod_{r=1}^{k} (2i_r + 1)!$ is an integer divisible by $p$. Thus $p \mid k! S(k, p)$, and since $k \le p - 1$ implies $\gcd(k!, p) = 1$, we obtain $p \mid S(k, p)$.
+\item For $k = p$: $S(p, p) = 1$ (since $(\sin x)^p = x^p + O(x^{p+2})$, so $\frac{p!}{p!} [x^p]((\sin x)^p) = 1$).
+\end{itemize}
+Therefore $a(p + 1) \equiv P_{p+1}(1) \equiv P_p(1) \equiv S(1, p) + S(p, p) = (-1)^{(p-1)/2} + 1 = 1 + (-1)^{(p-1)/2} \pmod{p}$.
+
+\end{proof}
+
+\section{Numerical Illustrations}
+
+Table~\ref{tab:init} lists $a(n) = \mathrm{A293021}(n)/n$ \cite{Gut17,Gut20}, $v_2(a(n))$, and the odd part $a(n)/2^{v_2(a(n))}$ for $1 \le n \le 14$, illustrating all four even branches of Theorem 1.3 (including the jump $v_2(a(10)) = 10$ at $10 = 8 \cdot 1 + 2 \equiv 10 \pmod{12}$ and $v_2(a(8)) = 9 = 8 + 1 + v_2(1)$ with $a(8)/(2^9 \cdot 1) = 847 = 53 \cdot 16 - 1 \equiv -1 \pmod{16}$, as well as $a(4)/2^4 = 3 \equiv -1 \pmod{4}$ and $a(12)/2^{12} = -13415655 \equiv 1 \equiv -3 \pmod{4}$) alongside the odd-index law of Theorem 1.4.
+
+\begin{table}[htbp]
+\centering
+\caption{Initial terms $a(n)$ for $1 \le n \le 14$, their $2$-adic valuations, odd parts, and governing cases of Theorems~1.3 and~1.4.}\label{tab:init}
+{\small
+\begin{tabular}{@{}r r r r l@{}}
+\toprule
+$n$ & $a(n)$ & $v_2(a(n))$ & Odd part & Governing case \\
+\midrule
+1 & $1$ & 0 & $1$ & odd, $n \equiv 1 \pmod{24}$, $e = 0$ \\
+2 & $2$ & 1 & $1$ & $8 \cdot 0 + 2$, $p(0) = 1$ \\
+3 & $8$ & 3 & $1$ & odd, $n \equiv 3 \notin \mathcal{R}_{24}$, $e = 1$ \\
+4 & $48$ & 4 & $3$ & $8 \cdot 0 + 4$, $v_2 = 4$ \\
+5 & $376$ & 3 & $47$ & odd, $n \equiv 5 \pmod{24}$, $e = 3$ \\
+6 & $3552$ & 5 & $111$ & $8 \cdot 0 + 6$, $q(0) = 5$ \\
+7 & $38072$ & 3 & $4759$ & odd, $n \equiv 7 \pmod{24}$, $e = 3$ \\
+8 & $433664$ & 9 & $847$ & $8 \cdot 1$, $8 + 1 + v_2(1) = 9$ \\
+9 & $4677184$ & 6 & $73081$ & odd, $n \equiv 9 \pmod{24}$, $e = 6$ \\
+10 & $29762560$ & 10 & $29065$ & $8 \cdot 1 + 2$, $p(1) = 2$ \\
+11 & $-793410432$ & 7 & $-6198519$ & odd, $n \equiv 11 \pmod{24}$, $e = 7$ \\
+12 & $-54950522880$ & 12 & $-13415655$ & $8 \cdot 1 + 4$, $v_2 = 12$ \\
+13 & $-2386117894016$ & 7 & $-18641546047$ & odd, $n \equiv 13 \pmod{24}$, $e = 7$ \\
+14 & $-93904016252928$ & 13 & $-11462892609$ & $8 \cdot 1 + 6$, $q(1) = 5$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Table 2 displays two complete periods ($1 \le m \le 12$) of the alternating central-factorial sum $\sigma(m)$ from Theorem 1.2(3), verifying $\sigma(m) \equiv F_m - F_{m-1} \pmod{4}$ and the period-$6$ cycle $(1, 0, 5, 1, 2, 7)$ modulo $8$.
+
+\begin{table}[htbp]
+\centering
+\caption{The alternating central-factorial row sum $\sigma(m)$ for $1 \le m \le 12$, showing the period-$6$ modulo-$4$ and modulo-$8$ cycles of Theorem~1.2(3).}\label{tab:sigma}
+{\small
+\begin{tabular}{@{}r r r r r@{}}
+\toprule
+$m$ & $\sigma(m)$ & $\sigma(m) \bmod 4$ & $(F_m - F_{m-1}) \bmod 4$ & $\sigma(m) \bmod 8$ \\
+\midrule
+1 & $1$ & 1 & 1 & 1 \\
+2 & $0$ & 0 & 0 & 0 \\
+3 & $-3$ & 1 & 1 & 5 \\
+4 & $-7$ & 1 & 1 & 1 \\
+5 & $34$ & 2 & 2 & 2 \\
+6 & $495$ & 3 & 3 & 7 \\
+7 & $2121$ & 1 & 1 & 1 \\
+8 & $-26680$ & 0 & 0 & 0 \\
+9 & $-711635$ & 1 & 1 & 5 \\
+10 & $-6954399$ & 1 & 1 & 1 \\
+11 & $59338554$ & 2 & 2 & 2 \\
+12 & $4156173071$ & 3 & 3 & 7 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Table 3 checks Theorem 1.4(2)--(3) across all twelve odd residue classes $r = n \bmod 24$ for the first two periods $n = r$ and $n = r + 24$, comparing $e(n) = v_2((n - 1)!) - v_2(\lfloor (n - 1)/3 \rfloor!)$ with $v_2(a(n))$ and $v_2(\mathrm{A002017}(n))$ \cite{Slo002017} (with $\infty$ denoting $\mathrm{A002017}(3) = 0$): exact equality holds in all eight classes of $\mathcal{R}_{24}$, and strict inequality holds in all four classes $\{3, 15, 17, 23\}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Odd-index $2$-adic valuations of $a(n)$ and $P_n(1) = \mathrm{A002017}(n)$ across the $12$ odd residue classes modulo $24$ for $n = r$ and $n = r + 24$, compared with $e(n) = v_2((n-1)!) - v_2(\lfloor(n-1)/3\rfloor!)$.}\label{tab:odd24}
+{\small
+\begin{tabular}{@{}r c r r r r r r@{}}
+\toprule
+$r \bmod 24$ & In $\mathcal{R}_{24}$ & $e(r)$ & $v_2(a(r))$ & $v_2(P_r(1))$ & $e(r + 24)$ & $v_2(a(r + 24))$ & $v_2(P_{r+24}(1))$ \\
+\midrule
+1 & yes & 0 & 0 & 0 & 15 & 15 & 15 \\
+3 & no & 1 & 3 & $\infty$ & 16 & 21 & 18 \\
+5 & yes & 3 & 3 & 3 & 18 & 18 & 18 \\
+7 & yes & 3 & 3 & 3 & 18 & 18 & 18 \\
+9 & yes & 6 & 6 & 6 & 23 & 23 & 23 \\
+11 & yes & 7 & 7 & 7 & 24 & 24 & 24 \\
+13 & yes & 7 & 7 & 7 & 24 & 24 & 24 \\
+15 & no & 8 & 9 & 9 & 25 & 26 & 26 \\
+17 & no & 12 & 13 & 13 & 28 & 32 & 32 \\
+19 & yes & 12 & 12 & 12 & 28 & 28 & 28 \\
+21 & yes & 14 & 14 & 14 & 30 & 30 & 30 \\
+23 & no & 15 & 18 & 20 & 31 & 32 & 32 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Table 4 checks Theorem 1.5(2)--(5) across small odd prime powers $q = p^r$, writing $\varepsilon = (-1)^{(q-1)/2}$ and $\Delta(q) = a(q) - \varepsilon (1 - q^2 (3^{q-1} - 1)/8)$ (with $\infty$ at $q = 3$ where $\Delta(3) = 8 - (-1)(1 - 9) = 0$). Note the base-3 Wieferich jump $v_{11}(a(11^r) - (-1)^r) = 2r + 2$ at $11^1$ and $11^2$, and exactness of the exponents $4r + 1$ (for $p = 3, 7, 11, 13, 17$) and $4r$ (for $p = 5$).
+
+\begin{table}[htbp]
+\centering
+\caption{Odd prime-power valuations of $a(q) - \varepsilon$ and $\Delta(q) = a(q) - \varepsilon\bigl(1 - q^2(3^{q-1} - 1)/8\bigr)$ for $q = p^r$ and $\varepsilon = (-1)^{(q-1)/2}$, illustrating Theorem~1.5 and the base-$3$ Wieferich prime $p = 11$.}\label{tab:wieferich}
+{\small
+\begin{tabular}{@{}l c r r r l@{}}
+\toprule
+$p^r$ & $\varepsilon$ & $v_p(3^{p-1} - 1)$ & $v_p(a(q) - \varepsilon)$ & $v_p(\Delta(q))$ & Theorem 1.5 bound \\
+\midrule
+$3^1$ & $-1$ & 0 & 2 & $\infty$ & $4r + 1 = 5$ \\
+$3^2$ & $+1$ & 0 & 4 & 9 & $4r + 1 = 9$ \\
+$3^3$ & $-1$ & 0 & 6 & 13 & $4r + 1 = 13$ \\
+$5^1$ & $+1$ & 1 & 3 & 4 & $4r = 4$ \\
+$5^2$ & $+1$ & 1 & 5 & 8 & $4r = 8$ \\
+$7^1$ & $-1$ & 1 & 3 & 5 & $4r + 1 = 5$ \\
+$7^2$ & $+1$ & 1 & 5 & 9 & $4r + 1 = 9$ \\
+$11^1$ & $-1$ & 2 & 4 & 5 & $4r + 1 = 5$ \\
+$11^2$ & $+1$ & 2 & 6 & 9 & $4r + 1 = 9$ \\
+$13^1$ & $+1$ & 1 & 3 & 5 & $4r + 1 = 5$ \\
+$17^1$ & $+1$ & 1 & 3 & 5 & $4r + 1 = 5$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{Lean 4 Formalization}
+
+Every definition, lemma, and theorem of Sections 2--6 is formalized from first principles in the single self-contained Lean~4 module \texttt{OeisA334856.lean} (6,116 lines) over Mathlib, using three public imports (\texttt{Mathlib.\allowbreak{}Data.\allowbreak{}Nat.\allowbreak{}Fib.\allowbreak{}Basic}, \texttt{Mathlib.\allowbreak{}RingTheory.\allowbreak{}PowerSeries.\allowbreak{}Basic}, and the $p$-adic valuation module \texttt{Mathlib.\allowbreak{}NumberTheory.\allowbreak{}Padics.\allowbreak{}PadicVal.\allowbreak{}Basic}) together with four private tactic modules (\texttt{FieldSimp}, \texttt{Linarith}, \texttt{NormNum}, and \texttt{Ring} under \texttt{Mathlib.\allowbreak{}Tactic}). No custom axioms, unproved assumptions, computational reflection tactics, or raised heartbeat limits are used.
+
+The twenty-eight public definitions in namespace \texttt{OeisA334856} fall into three groups:
+\begin{itemize}[leftmargin=1.6em]
+\item formal power series and the Riccati series: \leandecl{compSeries}{59},
+  \leandecl{derivSeries}{64}, the series \leandecl{expSeries}{68},
+  \leandecl{sinSeries}{72}, \leandecl{cosSeries}{77}, \leandecl{arcsinSeries}{82},
+  \leandecl{coshSeries}{90}, \leandecl{sinhSeries}{94}, \leandecl{invOneSeries}{99},
+  \leandecl{tanSeries}{103}, \leandecl{logOneSeries}{107},
+  \leandecl{cosCoshSeries}{114}, and \leandecl{riccatiSeries}{118};
+\item sequence definitions and generating functions: \leandecl{sinBell}{123},
+  \leandecl{expSinPoly}{132}, \leandecl{aParam}{137}, \leandecl{a}{146},
+  \leandecl{a002017}{150}, \leandecl{a293021}{154}, \leandecl{egfParam}{158}, and
+  \leandecl{egf}{162};
+\item central factorials and $2$-adic invariants: \leandecl{centralFact}{167},
+  \leandecl{altCentralSum}{175}, \leandecl{pSeq}{179}, \leandecl{qSeq}{183},
+  \leandecl{IsTwoInt}{187}, the residue set \leandecl{oddExactClasses}{192}, and
+  \leandecl{binaryDigitSum}{196}.
+\end{itemize}
+Table~\ref{tab:thms} indexes all thirty-six exported theorems in \texttt{OeisA334856}.
+
+{\footnotesize
+\begin{longtable}{@{}l r p{0.44\textwidth}@{}}
+\caption{All $36$ exported theorems in \texttt{OeisA334856.lean} (namespace \texttt{OeisA334856}).}\label{tab:thms}\\
+\toprule
+Theorem & Line & Mathematical content \\
+\midrule
+\endfirsthead
+\toprule
+Theorem & Line & Mathematical content \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{coeff\us{}exp\us{}mul\us{}sin} & \texttt{\#L1130} & \raggedright\arraybackslash Theorem 1.1(1), $[x^n] \exp(z \sin x) = P_n(z)/n!$ \\
+\texttt{coeff\us{}cos\us{}mul\us{}exp\us{}sin} & \texttt{\#L1145} & \raggedright\arraybackslash Theorem 1.1(1), $[x^m](\cos x \exp(z \sin x))$ \\
+\texttt{expSinPoly\us{}eq\us{}mul\us{}aParam} & \texttt{\#L1188} & \raggedright\arraybackslash Theorem 1.1(2), $P_n(c n) = c n a_c(n)$ \\
+\texttt{a293021\us{}eq\us{}mul\us{}a} & \texttt{\#L1214} & \raggedright\arraybackslash Theorem 1.1(2), $\mathrm{A293021}(n) = n a(n)$ \\
+\texttt{a\us{}eq\us{}factorial\us{}mul\us{}coeff\us{}exp\us{}sin} & \texttt{\#L1219} & \raggedright\arraybackslash Theorem 1.1(2), $a(n) = (n - 1)! [x^n] \exp(n \sin x)$ \\
+\texttt{a\us{}eq\us{}sum\us{}sinBell} & \texttt{\#L1235} & \raggedright\arraybackslash Theorem 1.1(2), $a(n) = \sum_{k=1}^{n} S(k, n) n^{k-1}$ \\
+\texttt{egfParam\us{}functional\us{}eq} & \texttt{\#L1327} & \raggedright\arraybackslash Theorem 1.1(3), $A_c$ functional equation and inverse \\
+\texttt{egf\us{}functional\us{}eq} & \texttt{\#L1610} & \raggedright\arraybackslash Theorem 1.1(3), $A(x) = \sin(x \exp(A(x)))$ and uniqueness \\
+\texttt{a\us{}initial\us{}values} & \texttt{\#L1621} & \raggedright\arraybackslash Initial values $a(1), \dots, a(10)$ \\
+\texttt{expSinPoly\us{}two\us{}mul} & \texttt{\#L1895} & \raggedright\arraybackslash Theorem 1.2(1), $P_{2m}(2w)$ via $T(2m, 2k)$ \\
+\texttt{aParam\us{}two\us{}mul} & \texttt{\#L1966} & \raggedright\arraybackslash Theorem 1.2(2), $a_c(2m)$ via $T(2m, 2k)$ \\
+\texttt{a\us{}two\us{}mul} & \texttt{\#L2003} & \raggedright\arraybackslash Theorem 1.2(2), $a(2m)$ via $T(2m, 2k)$ \\
+\texttt{altCentralSum\us{}mod\us{}four\us{}fib} & \texttt{\#L2170} & \raggedright\arraybackslash Theorem 1.2(3), $\sigma(m) \equiv F_m - F_{m-1} \pmod{4}$ \\
+\texttt{altCentralSum\us{}mod\us{}eight} & \texttt{\#L2224} & \raggedright\arraybackslash Theorem 1.2(3), $\sigma(m) \bmod 8$ period-$6$ cycle \\
+\texttt{padicValInt\us{}two\us{}aParam\us{}even} & \texttt{\#L2467} & \raggedright\arraybackslash Theorem 1.3(1), two-parameter $v_2(a_c(2m))$ \\
+\texttt{padicValInt\us{}two\us{}a\us{}eight\us{}mul\us{}add\us{}four} & \texttt{\#L2546} & \raggedright\arraybackslash Theorem 1.3(2), $v_2(a(8n + 4)) = 8n + 4$ \\
+\texttt{padicValInt\us{}two\us{}a\us{}eight\us{}mul\us{}add\us{}two} & \texttt{\#L2566} & \raggedright\arraybackslash Theorem 1.3(2), $v_2(a(8n + 2)) = 8n + p(n)$ \\
+\texttt{padicValInt\us{}two\us{}a\us{}eight\us{}mul\us{}add\us{}six} & \texttt{\#L2583} & \raggedright\arraybackslash Theorem 1.3(2), $v_2(a(8n + 6)) = 8n + q(n)$ \\
+\texttt{padicValInt\us{}two\us{}a\us{}eight\us{}mul} & \texttt{\#L2599} & \raggedright\arraybackslash Theorem 1.3(2), $v_2(a(8n)) = 8n + 1 + v_2(n)$ \\
+\texttt{padicValInt\us{}two\us{}a\us{}even} & \texttt{\#L2613} & \raggedright\arraybackslash Theorem 1.3(2), unified even-index formula \\
+\texttt{a\us{}even\us{}odd\us{}part\us{}congruences} & \texttt{\#L2643} & \raggedright\arraybackslash Theorem 1.3(3), all five odd-part congruences \\
+\texttt{riccatiSeries\us{}ode} & \texttt{\#L3244} & \raggedright\arraybackslash Theorem 1.4(1), Riccati differential equation for $u_z$ \\
+\texttt{isTwoInt\us{}coeff\us{}riccatiSeries} & \texttt{\#L3389} & \raggedright\arraybackslash Theorem 1.4(1), $2$-integrality of $[x^n] u_z$ \\
+\texttt{expSinPoly\us{}odd\us{}two\us{}adic} & \texttt{\#L4731} & \raggedright\arraybackslash Theorem 1.4(2), uniform odd-$z$ mod-$24$ law for $P_n(z)$ \\
+\texttt{padicValInt\us{}two\us{}a\us{}odd} & \texttt{\#L4906} & \raggedright\arraybackslash Theorem 1.4(3), odd-index mod-$24$ law for $a(n)$ \\
+\texttt{padicValInt\us{}two\us{}a002017\us{}odd} & \texttt{\#L4929} & \raggedright\arraybackslash Theorem 1.4(3), odd-index mod-$24$ law for $\mathrm{A002017}(n)$ \\
+\texttt{padicValInt\us{}two\us{}a\us{}six\us{}mul\us{}add\us{}one} & \texttt{\#L4938} & \raggedright\arraybackslash Theorem 1.4(3), closed form for $v_2(a(6q + 1))$ \\
+\texttt{parity\us{}slope\us{}dichotomy} & \texttt{\#L4981} & \raggedright\arraybackslash Theorem 1.4(4), slope $1$ versus slope $2/3$ dichotomy \\
+\texttt{a\us{}odd\us{}mod\us{}fourth\us{}and\us{}sq} & \texttt{\#L5349} & \raggedright\arraybackslash Theorem 1.5(1), composite mod-$(2m + 1)^4$ and mod-$(2m + 1)^2$ \\
+\texttt{a\us{}prime\us{}pow\us{}ge\us{}seven} & \texttt{\#L5491} & \raggedright\arraybackslash Theorem 1.5(2), $p \ge 7$ mod-$p^{4r+1}$ and Wieferich law \\
+\texttt{a\us{}eleven\us{}pow\us{}wieferich} & \texttt{\#L5640} & \raggedright\arraybackslash Theorem 1.5(3), $v_{11}(a(11^r) - (-1)^r) = 2r + 2$ \\
+\texttt{a\us{}five\us{}pow} & \texttt{\#L5685} & \raggedright\arraybackslash Theorem 1.5(4), $p = 5$ mod-$5^{4r}$ and $v_5 = 2r + 1$ \\
+\texttt{a\us{}three\us{}pow} & \texttt{\#L5764} & \raggedright\arraybackslash Theorem 1.5(5), $p = 3$ mod-$3^{4r+1}$ and $v_3 = 2r$ \\
+\texttt{bala\us{}prime\us{}pow\us{}supercongruences} & \texttt{\#L5883} & \raggedright\arraybackslash Theorem 1.5(2, 4, 5), Bala prime-power supercongruences \\
+\texttt{a\us{}even\us{}dvd\us{}and\us{}prime\us{}add\us{}one} & \texttt{\#L5928} & \raggedright\arraybackslash Theorem 1.5(6), $2m \mid a(2m)$ and $a(p + 1) \bmod p$ ($p \ge 3$) \\
+\texttt{oeis\us{}a334856} & \texttt{\#L6096} & \raggedright\arraybackslash Combined resolution of Bala's conjecture and full $2$-adic law \\
+\end{longtable}
+}
+
+Direct verification with the Lean~4 kernel (\texttt{\#print axioms}) and \texttt{comparator} confirms that \texttt{OeisA334856.lean} (6,116 lines) contains zero \texttt{sorry}, zero \texttt{decide} or \texttt{native\us{}decide}, and zero heartbeat overrides, and that all $36$ exported theorems depend only on the standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\begin{thebibliography}{99}
+
+\bibitem{Bala26a}
+P.~Bala, Formula entry on sequence A334856 in \emph{The On-Line Encyclopedia of
+Integer Sequences}, published electronically at \url{https://oeis.org/A334856},
+Sept.~6, 2026.
+
+\bibitem{Bala26b}
+P.~Bala, \emph{Notes on A334856}, electronic manuscript, 3~pp., published at
+\url{https://oeis.org/A334856/a334856.pdf}, Sept.~6, 2026.
+
+\bibitem{BSSV89}
+P.~L. Butzer, M.~Schmidt, E.~L. Stark, and L.~Vogt, \emph{Central factorial
+numbers; their main properties and some applications}, Numer. Funct. Anal.
+Optim. \textbf{10} (1989), no.~5--6, 419--488,
+doi:10.1080/01630568908816313.
+
+\bibitem{Com74}
+L.~Comtet, \emph{Advanced Combinatorics: The Art of Finite and Infinite
+Expansions}, rev. and enlarged ed., D.~Reidel, Dordrecht, 1974,
+doi:10.1007/978-94-010-2196-8.
+
+\bibitem{Ges16}
+I.~M. Gessel, \emph{Lagrange inversion}, J.~Combin. Theory Ser.~A \textbf{144}
+(2016), 212--249, doi:10.1016/j.jcta.2016.06.018.
+
+\bibitem{Gut17}
+I.~Gutkovskiy, Sequence A293021 in \emph{The On-Line Encyclopedia of Integer
+Sequences}, published electronically at \url{https://oeis.org/A293021},
+Sept.~28, 2017.
+
+\bibitem{Gut20}
+I.~Gutkovskiy, Sequence A334856 in \emph{The On-Line Encyclopedia of Integer
+Sequences}, published electronically at \url{https://oeis.org/A334856},
+May~13, 2020.
+
+\bibitem{Rio68}
+J.~Riordan, \emph{Combinatorial Identities}, Wiley, New York, 1968.
+
+\bibitem{Slo002017}
+N.~J.~A. Sloane, Sequence A002017 in \emph{The On-Line Encyclopedia of Integer
+Sequences}, published electronically at \url{https://oeis.org/A002017}.
+
+\bibitem{Slo036969}
+N.~J.~A. Sloane, Sequence A036969 in \emph{The On-Line Encyclopedia of Integer
+Sequences}, published electronically at \url{https://oeis.org/A036969}.
+
+\bibitem{Sta99}
+R.~P. Stanley, \emph{Enumerative Combinatorics}, Vol.~2, Cambridge Stud. Adv.
+Math., vol.~62, Cambridge Univ. Press, Cambridge, 1999,
+doi:10.1017/CBO9780511609589.
+
+\bibitem{Wal60}
+D.~D. Wall, \emph{Fibonacci series modulo $m$}, Amer. Math. Monthly \textbf{67}
+(1960), no.~6, 525--532, doi:10.2307/2309169.
+
+\bibitem{Wie09}
+A.~Wieferich, \emph{Zum letzten Fermatschen Theorem}, J.~Reine Angew.\ Math.\ \textbf{136}
+(1909), 293--302, doi:10.1515/\allowbreak{}crll.1909.136.293.
+
+\end{thebibliography}
+
+\end{document}
